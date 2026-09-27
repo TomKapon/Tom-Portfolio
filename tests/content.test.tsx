@@ -98,6 +98,18 @@ describe("honest, extensible content", () => {
       expect(existsSync(`public${profile.resumeUrl}`)).toBe(true);
   });
 
+  it("renders only the supplied source link when demo and documentation are absent", () => {
+    const project: Project = {
+      ...getProject("platform-incident-lab")!,
+      repositoryUrl: "https://example.org/source",
+    };
+    const html = renderToStaticMarkup(<ProjectLinks project={project} />);
+    expect(html).toContain('href="https://example.org/source"');
+    expect(html).toContain("Source code");
+    expect(html).not.toContain("Live demo");
+    expect(html).not.toContain("Documentation");
+  });
+
   it("validates any published external links", () => {
     const urls = [
       profile.githubUrl,

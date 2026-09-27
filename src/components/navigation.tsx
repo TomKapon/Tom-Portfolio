@@ -12,6 +12,12 @@ const links = [
 
 export function Navigation() {
   const pathname = usePathname();
+  // Layouts persist across routes; a new pathname must close the mobile menu
+  // even when navigation originated outside this component (e.g. the logo).
+  return <NavigationMenu key={pathname} pathname={pathname} />;
+}
+
+function NavigationMenu({ pathname }: { pathname: string }) {
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
