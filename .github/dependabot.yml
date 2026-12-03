@@ -5,10 +5,14 @@ updates:
     schedule:
       interval: weekly
     target-branch: development
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     target-branch: development
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
