@@ -1,0 +1,25 @@
+name: Set up portfolio workspace
+description: Install the exact Node and pnpm versions declared by the application.
+runs:
+  using: composite
+  steps:
+    - name: Verify required project files
+      shell: bash
+      run: |
+        for file in .nvmrc package.json pnpm-lock.yaml pnpm-workspace.yaml; do
+          if [[ ! -s "$file" ]]; then
+            echo "::error file=$file::Required rebuild file is missing; CI cannot validate an empty application."
+            exit 1
+          fi
+        done
+        python3 -c 'import json,re; p=json.load(open("package.json")); assert re.fullmatch(r"pnpm@\d+\.\d+\.\d+(?:\+\S+)?",p.get("packageManager","")), "Declare an exact pnpm version in packageManager"'
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        cache: true
+    - name: Install locked dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
