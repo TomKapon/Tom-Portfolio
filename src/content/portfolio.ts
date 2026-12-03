@@ -162,7 +162,7 @@ export const experience: Experience[] = [
   {
     employer: "Independent IT support · Switzerland",
     role: "Independent IT Support",
-    period: "Jul 2024 – Oct 2025",
+    period: "Jul 2024 – Jun 2026",
     description: "Troubleshot workstation, software and connectivity issues.",
   },
   {
