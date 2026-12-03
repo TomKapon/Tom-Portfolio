@@ -1,0 +1,52 @@
+name: Preview deployment verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify-preview:
+    name: Deploy and verify previews
+    if: github.ref_name != 'main' && github.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: Preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run build
+      - name: Deploy both projects to the Vercel preview environment
+        id: deployments
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_PREVIEW_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          API_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+        run: |
+          for key in VERCEL_TOKEN VERCEL_ORG_ID WEB_PROJECT_ID API_PROJECT_ID; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::$key is required in the GitHub Preview environment."
+              exit 1
+            fi
+          done
+          api_url="$(pnpm exec vercel deploy --yes --environment preview --project "$API_PROJECT_ID" --token "$VERCEL_TOKEN")"
+          web_url="$(pnpm exec vercel deploy --yes --environment preview --project "$WEB_PROJECT_ID" --token "$VERCEL_TOKEN")"
+          deployment_pattern='^https://[-a-z0-9]+-[a-z0-9]{8,}-[-a-z0-9]+\.vercel\.app/?$'
+          [[ "$api_url" =~ $deployment_pattern && "$web_url" =~ $deployment_pattern && "$api_url" != "$web_url" ]]
+          printf 'api_url=%s\nweb_url=%s\n' "$api_url" "$web_url" >> "$GITHUB_OUTPUT"
+      - name: Verify public routes, assets, metadata and API responses
+        env:
+          PREVIEW_WEB_URL: ${{ steps.deployments.outputs.web_url }}
+          PREVIEW_API_URL: ${{ steps.deployments.outputs.api_url }}
+          PREVIEW_WEB_BYPASS: ${{ secrets.VERCEL_WEB_PREVIEW_BYPASS }}
+          PREVIEW_API_BYPASS: ${{ secrets.VERCEL_API_PREVIEW_BYPASS }}
+        run: pnpm run test:preview
+      - name: Record verified preview URLs
+        env:
+          PREVIEW_WEB_URL: ${{ steps.deployments.outputs.web_url }}
+          PREVIEW_API_URL: ${{ steps.deployments.outputs.api_url }}
+        run: printf 'Web preview %s\n\nAPI preview %s\n' "$PREVIEW_WEB_URL" "$PREVIEW_API_URL" >> "$GITHUB_STEP_SUMMARY"
