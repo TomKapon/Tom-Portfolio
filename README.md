@@ -1,6 +1,6 @@
 # Tom Kapon · Software & infrastructure
 
-A recruiter-focused professional portfolio for an experienced software developer specializing further in platform engineering and cloud infrastructure. Stage 1 establishes the application, visual system, honest content model and reproducible validation. It does not deploy infrastructure or project demos.
+A personal portfolio connecting C#/.NET and IT support experience with hands-on DevSecOps, Linux infrastructure, monitoring and security training. It does not deploy infrastructure or project demos.
 
 ## Technology decisions
 
@@ -67,11 +67,11 @@ Optional fields include `architecture`, `plannedFunctionality`, `highlights`, `l
 
 ### Add a certification
 
-Append a `Certification` with `name`, `issuer`, `status` and `detail`. Supported states are `Earned`, `In progress` and `Planned`. Only add `earnedOn` or a verified `credentialUrl` when appropriate. Planned certifications are grouped under an expandable future-plans section. RHCSA / EX200 is currently preparation, not an earned qualification. Updating verified credential status also requires updating the corresponding factual regression test.
+Append a `Certification` with `name`, `issuer`, `status` and `detail`. Supported states are `Earned`, `In progress` and `Planned`. Only add `earnedOn` or a verified `credentialUrl` when appropriate. Planned certifications are grouped under an expandable future-plans section. The Junior Cybersecurity Analyst path is training in progress, not an earned qualification. Updating verified credential status also requires updating the corresponding factual regression test.
 
 ### Experience and open-source contributions
 
-`experience` and `contributions` are intentionally empty. Their sections are omitted until real records exist. Experience entries require actual employer, role, period and description. Contributions require the project, a factual summary, contribution type and a direct evidence URL. A GitHub profile by itself is not claimed as a contribution.
+`experience` contains professional roles; `contributions` is intentionally empty and hidden until there is evidence to publish. Experience entries require actual employer, role, period and description. Contributions require the project, a factual summary, contribution type and a direct evidence URL. A GitHub profile by itself is not claimed as a contribution.
 
 ### Résumé, contact and project links
 
@@ -89,7 +89,7 @@ Theme follows the operating system on first visit. A manual toggle persists the 
 
 Implemented: homepage, project index and dynamic details, About, capabilities, certification states, contribution/experience models, optional résumé/contact links, custom 404, responsive navigation, themes, metadata and CI.
 
-Still needed before a full public launch: an approved résumé, preferred public contact method, verified employment history, lab repository/documentation and specific implemented features, any actual contribution evidence, and the final public domain. None of these are fabricated or required for the application to run.
+A publicly approved résumé, contact address and lab source or demo are optional and omitted unless independently approved for publication. A public origin can be configured separately.
 
 No license has been added. No content publication, Git commit, deployment, cloud resources or executable infrastructure labs are part of Stage 1.
 

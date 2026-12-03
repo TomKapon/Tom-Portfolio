@@ -51,14 +51,16 @@ describe("honest, extensible content", () => {
 
   it("does not present preparation or future certification plans as earned", () => {
     expect(
-      certifications.find((item) => item.name === "RHCSA / EX200")?.status,
+      certifications.find(
+        (item) => item.name === "Junior Cybersecurity Analyst",
+      )?.status,
     ).toBe("In progress");
     expect(certifications.filter((item) => item.status === "Earned")).toEqual(
       [],
     );
     expect(
       certifications
-        .filter((item) => item.name !== "RHCSA / EX200")
+        .filter((item) => item.name !== "Junior Cybersecurity Analyst")
         .every((item) => item.status === "Planned"),
     ).toBe(true);
     expect(renderToStaticMarkup(<Certifications />)).toContain(
@@ -66,10 +68,10 @@ describe("honest, extensible content", () => {
     );
   });
 
-  it("omits empty timelines and contributions from the rendered page", () => {
-    expect(experience).toEqual([]);
+  it("renders documented experience and omits empty contributions", () => {
+    expect(experience.length).toBeGreaterThan(0);
     expect(contributions).toEqual([]);
-    expect(renderToStaticMarkup(<ExperienceTimeline />)).toBe("");
+    expect(renderToStaticMarkup(<ExperienceTimeline />)).toContain("La Poste");
     expect(renderToStaticMarkup(<Contributions />)).toBe("");
   });
 

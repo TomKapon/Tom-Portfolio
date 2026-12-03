@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
   "Projects",
-  "Explore Tom Kapon’s work in progress: hands-on software learning with an infrastructure direction, starting with Platform Incident Lab.",
+  "Explore Tom Kapon’s homelab, automated portfolio checks and hands-on software learning projects.",
   "/projects",
 );
 
@@ -20,8 +20,8 @@ export default function ProjectsPage() {
           <span>a systems focus.</span>
         </h1>
         <p>
-          A growing collection of hands-on work. Each project distinguishes what
-          is in progress from what is planned.
+          Examples of what I’ve built, troubleshot or tested. Each project
+          distinguishes what is working from what is planned.
         </p>
       </header>
       <section className="project-index" aria-labelledby="projects-heading">

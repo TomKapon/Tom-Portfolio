@@ -10,7 +10,7 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
   "About",
-  "Meet Tom Kapon: an experienced C#/.NET software developer building further expertise in Linux, Python, automation and platform engineering.",
+  "Meet Tom Kapon: a C#/.NET and IT support background, practical homelab experience and current training in infrastructure security.",
   "/about",
 );
 
@@ -25,8 +25,8 @@ export default function AboutPage() {
           <span>A broader systems view.</span>
         </h1>
         <p>
-          Approximately 10 years in software development. Now specializing
-          further in the infrastructure that supports software.
+          A background in C#/.NET development and IT support, now focused on
+          DevSecOps and infrastructure security.
         </p>
       </header>
       <section className="about-story" aria-labelledby="background-title">
@@ -40,21 +40,21 @@ export default function AboutPage() {
         </div>
         <div className="prose">
           <p>
-            My professional foundation is in software development, primarily
-            with C# and .NET. That experience is the starting point for my next
-            chapter: platform engineering, cloud infrastructure and
-            infrastructure software.
+            I worked in C#/.NET development before moving into IT support in
+            Switzerland. Both roles taught me to reproduce an issue, narrow down
+            the cause and check that a fix works.
           </p>
           <p>
-            I’m currently developing my Python, Linux and automation expertise,
-            preparing for RHCSA / EX200 and learning GitHub Actions. Platform
-            Incident Lab is where I’m practising software fundamentals while
-            progressively exploring infrastructure topics.
+            I apply that method in my Proxmox homelab, from firewall and DNS
+            troubleshooting to service publishing and monitoring. In software
+            projects I use AI to explore hypotheses and draft tests, then
+            validate the results against available evidence.
           </p>
           <p>
-            I’m a U.S. citizen currently based in Switzerland, targeting
-            software, platform and cloud-infrastructure opportunities in
-            Dallas–Fort Worth.
+            I’m based in Vaud, Switzerland, and currently taking the Junior
+            Cybersecurity Analyst path at Hack The Box Academy. I want to
+            specialize in offensive security and use that perspective to improve
+            how infrastructure is secured and verified.
           </p>
         </div>
       </section>

@@ -16,12 +16,13 @@ export function Capabilities() {
           <h2 id="capabilities-title">
             Software depth.
             <br />
-            Infrastructure direction.
+            Infrastructure security.
           </h2>
         </div>
         <p>
-          A decade of development experience.
-          <br />A deliberate next chapter in platform engineering.
+          Professional software and support experience.
+          <br />
+          Hands-on infrastructure and current security training.
         </p>
       </div>
       <div className="capabilities">
@@ -53,10 +54,10 @@ export function Certifications() {
       <div className="section-heading">
         <div>
           <Eyebrow>Learning, with intent</Eyebrow>
-          <h2 id="certifications-title">Certification pathway</h2>
+          <h2 id="certifications-title">Security training & goals</h2>
         </div>
         <p>
-          Preparation and future goals are shown explicitly.
+          Current training and future exam plans are shown separately.
           <br />
           They are not earned credentials.
         </p>
@@ -155,15 +156,15 @@ export function Contact() {
       aria-labelledby="contact-title"
     >
       <div>
-        <Eyebrow>Next chapter / Dallas–Fort Worth</Eyebrow>
+        <Eyebrow>Contact / Switzerland</Eyebrow>
         <h2 id="contact-title">
           Let’s build
           <br />
           <span>what comes next.</span>
         </h2>
         <p>
-          Interested in a software engineer growing further into platform and
-          cloud infrastructure? Explore my work and professional background.
+          I’m interested in junior DevSecOps and infrastructure security
+          opportunities. You can find my work and professional background here.
         </p>
         <div className="flex flex-wrap gap-4 mt-7">
           {profile.email ? (
@@ -185,9 +186,8 @@ export function Contact() {
         <span className="location-marker" aria-hidden="true">
           ↗
         </span>
-        <p>Based in Switzerland</p>
-        <p className="muted">Targeting Dallas–Fort Worth</p>
-        <span className="citizenship">U.S. citizen</span>
+        <p>Based in Vaud, Switzerland</p>
+        <p className="muted">French · English · Portuguese</p>
       </div>
     </section>
   );

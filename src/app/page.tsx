@@ -5,8 +5,8 @@ import { projects, profile } from "@/content/portfolio";
 import { pageMetadata } from "@/lib/metadata";
 
 export const metadata = pageMetadata(
-  "Software & Platform Engineering",
-  "Tom Kapon: approximately 10 years of C#/.NET software development, specializing further in platform and cloud infrastructure. Targeting Dallas–Fort Worth.",
+  "DevSecOps & Infrastructure Security",
+  "Tom Kapon brings C#/.NET and IT support experience to hands-on infrastructure security, monitoring and automated tests.",
   "/",
 );
 
@@ -16,7 +16,7 @@ export default function Home() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-topline">
           <Eyebrow>
-            <span className="small-dot" /> Software engineer / Platform & cloud
+            <span className="small-dot" /> Software development / DevSecOps
             focus
           </Eyebrow>
           <span className="edition" aria-hidden="true">
@@ -30,12 +30,11 @@ export default function Home() {
               <br />
               experience.
               <br />
-              <span>Systems mindset.</span>
+              <span>Security focus.</span>
             </h1>
             <p className="hero-description">
-              I’m Tom Kapon. An experienced software developer bringing a decade
-              of C#/.NET experience to a deeper focus on{" "}
-              <strong>platform and cloud infrastructure.</strong>
+              I’m Tom Kapon. I bring a background in C#/.NET development and IT
+              support to <strong>DevSecOps and infrastructure security.</strong>
             </p>
             <div className="hero-actions">
               <Link className="button primary" href="/projects">
@@ -56,19 +55,19 @@ export default function Home() {
                 <span className="thread-node filled" aria-hidden="true" />
                 <span className="thread-label">Foundation</span>
                 <h2>Software development</h2>
-                <p>~10 years · C# / .NET</p>
+                <p>C# / .NET · IT support</p>
               </div>
               <div className="thread-step">
                 <span className="thread-node current" aria-hidden="true" />
                 <span className="thread-label">Building depth</span>
-                <h2>Linux & automation</h2>
-                <p>Python · RHCSA preparation</p>
+                <h2>Linux & monitoring</h2>
+                <p>Proxmox · Prometheus · Grafana</p>
               </div>
               <div className="thread-step">
                 <span className="thread-node" aria-hidden="true" />
                 <span className="thread-label">Direction</span>
-                <h2>Platform & cloud</h2>
-                <p>Infrastructure through software</p>
+                <h2>Infrastructure security</h2>
+                <p>Hack The Box Academy · DevSecOps</p>
               </div>
             </div>
             <div className="note-footer">
@@ -82,10 +81,10 @@ export default function Home() {
             <span>Experience</span>~10 years in software
           </p>
           <p>
-            <span>Based in</span>Switzerland · U.S. citizen
+            <span>Based in</span>Vaud, Switzerland
           </p>
           <p>
-            <span>Looking toward</span>Dallas–Fort Worth
+            <span>Languages</span>French · English · Portuguese
           </p>
           <a href={profile.githubUrl}>
             GitHub <Arrow />
@@ -96,13 +95,13 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <Eyebrow>01 / Selected work</Eyebrow>
-            <h2 id="work-title">From learning to building.</h2>
+            <h2 id="work-title">Projects I can walk you through.</h2>
           </div>
           <Link className="text-link" href="/projects">
             All projects <Arrow />
           </Link>
         </div>
-        {projects.slice(0, 1).map((project) => (
+        {projects.slice(0, 2).map((project) => (
           <ProjectRow project={project} key={project.slug} />
         ))}
       </section>
@@ -115,8 +114,8 @@ export default function Home() {
           <Eyebrow>Currently in focus</Eyebrow>
           <h2 id="learning-title">Building the next layer.</h2>
           <p>
-            Preparing for RHCSA / EX200, developing Python and Linux expertise,
-            and learning GitHub Actions.
+            I’m taking the Junior Cybersecurity Analyst path at Hack The Box
+            Academy, with offensive security as my longer-term direction.
           </p>
         </div>
         <Link className="text-link" href="/about#learning">

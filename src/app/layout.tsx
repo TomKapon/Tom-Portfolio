@@ -8,11 +8,11 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: siteOrigin() ?? null,
   title: {
-    default: "Tom Kapon | Software & Platform Engineering",
+    default: "Tom Kapon | DevSecOps & Infrastructure Security",
     template: "%s | Tom Kapon",
   },
   description:
-    "Tom Kapon — experienced software developer specializing further in platform and cloud infrastructure. U.S. citizen based in Switzerland, targeting Dallas–Fort Worth.",
+    "Tom Kapon — a C#/.NET and IT support background, with hands-on work in Linux infrastructure, monitoring and DevSecOps.",
   authors: [{ name: "Tom Kapon" }],
 };
 
