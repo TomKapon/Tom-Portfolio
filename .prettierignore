@@ -1,0 +1,24 @@
+node_modules
+.next
+dist
+next-env.d.ts
+coverage
+.idea
+pnpm-lock.yaml
+apps/web/public/editorial
+playwright-report
+test-results
+reports
+.lighthouseci
+# Inherited pipeline files retain their formatting and are checked by actionlint.
+.github/workflows/browser.yml
+.github/workflows/ci.yml
+.github/workflows/codeql.yml
+.github/workflows/dependency-review.yml
+.github/workflows/release.yml
+.github/workflows/security.yml
+.github/actions/setup-workspace/action.yml
+.github/dependabot.yml
+.github/PIPELINE.md
+
+apps/web/src/features/diagrams/workflows.generated.json

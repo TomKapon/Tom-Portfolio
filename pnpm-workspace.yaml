@@ -1,0 +1,58 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
+minimumReleaseAgeExclude:
+  - lucide-react@1.87.0
+  - prettier@3.10.2
+  - "@vercel/backends@31.0.0"
+  - "@vercel/build-utils@15.9.0"
+  - "@vercel/cervel@0.1.101"
+  - "@vercel/cli-support@68.5.0"
+  - "@vercel/container@31.0.0"
+  - "@vercel/elysia@31.0.0"
+  - "@vercel/express@31.0.0"
+  - "@vercel/fastify@31.0.0"
+  - "@vercel/gatsby-plugin-vercel-builder@2.2.93"
+  - "@vercel/go@34.0.0"
+  - "@vercel/h3@31.0.0"
+  - "@vercel/hono@31.0.0"
+  - "@vercel/hydrogen@32.0.0"
+  - "@vercel/koa@31.0.0"
+  - "@vercel/nestjs@31.0.0"
+  - "@vercel/next@35.0.0"
+  - "@vercel/node@36.0.0"
+  - "@vercel/python@37.0.0"
+  - "@vercel/redwood@33.0.0"
+  - "@vercel/remix-builder@36.0.0"
+  - "@vercel/ruby@33.0.0"
+  - "@vercel/rust@32.0.0"
+  - "@vercel/static-build@33.0.0"
+  - "@vercel/vc-native-darwin-arm64@68.5.0"
+  - "@vercel/vc-native-darwin-x64@68.5.0"
+  - "@vercel/vc-native-linux-arm64-musl@68.5.0"
+  - "@vercel/vc-native-linux-arm64@68.5.0"
+  - "@vercel/vc-native-linux-x64-musl@68.5.0"
+  - "@vercel/vc-native-linux-x64@68.5.0"
+  - "@vercel/vc-native-win32-arm64@68.5.0"
+  - "@vercel/vc-native-win32-x64@68.5.0"
+  - vercel@68.5.0
+  - tar@8.1.1
+
+# Patched versions required by advisory checks, including Vercel CLI transitives.
+overrides:
+  "path-to-regexp@>=4 <6.3.0": "6.3.0"
+  "path-to-regexp@>=8 <8.4.0": "8.4.2"
+  "minimatch@>=7 <11.0.8": "11.0.10"
+  "undici@<6.29.1": "6.29.1"
+  "js-yaml@>=4 <4.3.2": "4.3.2"
+  "tar@<8.0.2": "8.1.1"
+  "smol-toml@<1.8.1": "1.9.1"
+  "@fastify/busboy@<3.2.2": "3.2.7"
+  "zod@>=4 <4.6.6": "4.6.7"
+  "ajv@>=8 <8.18": "8.18.0"
+  "esbuild@>=0.27.3 <0.28.1": "0.28.2"
+  "glob@>=13.0.5 <14.0.6": "14.0.6"
