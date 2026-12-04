@@ -231,7 +231,8 @@ test("locates a far-down mobile guest and focuses its visible topology node", as
   const node = topology.locator(
     '.diagram-scroll .diagram-node[data-node-id="rhel"]:visible',
   );
-  await expect(node).toBeInViewport({ ratio: 1 });
+  // Chromium rounds a fully visible transformed SVG slightly below 1.
+  await expect(node).toBeInViewport({ ratio: 0.999 });
   await expect(node).toBeFocused();
   await expect(node).toHaveAttribute("aria-pressed", "true");
   await expect(topology.getByLabel("Find a component")).toHaveValue("rhel");
@@ -283,7 +284,7 @@ for (const width of [390, 1024, 1440]) {
     const located = page.locator(
       '#topology .diagram-scroll .diagram-node[data-node-id="development"]:visible',
     );
-    await expect(located).toBeInViewport({ ratio: 1 });
+    await expect(located).toBeInViewport({ ratio: 0.999 });
     await expect(located).toBeFocused();
     const dev = page.locator("#inventory-vm-101");
     await dev.locator("summary").click();
