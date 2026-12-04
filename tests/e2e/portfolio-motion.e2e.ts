@@ -301,9 +301,12 @@ for (const width of [390, 1024, 1440]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(lab);
     const cards = page.locator("#services .inventory-card");
+    const openCards = page.locator("#services .inventory-card[open]");
     await expect(cards).toHaveCount(9);
     for (const card of await cards.all()) {
       await card.locator("summary").click();
+      await expect(card).toHaveAttribute("open", "");
+      await expect(openCards).toHaveCount(1);
       await expect(
         card.locator(".inventory-services li").first(),
       ).toBeVisible();
@@ -328,6 +331,10 @@ for (const width of [390, 1024, 1440]) {
     await expect(transcript.getByRole("listitem")).toHaveCount(4);
     await expect(page.locator(".diagram-trace")).toHaveCount(0);
     await page
+      .getByLabel("Find a machine and its services")
+      .selectOption("vm-101");
+    await expect(openCards).toHaveCount(1);
+    await page
       .locator("#inventory-vm-101")
       .getByRole("link", { name: "Locate in Proxmox topology" })
       .click();
@@ -347,6 +354,7 @@ for (const width of [390, 1024, 1440]) {
       .getByRole("link", { name: "View machine services" })
       .click();
     await expect(dev).toHaveAttribute("open", "");
+    await expect(openCards).toHaveCount(1);
     await expect(
       page.getByLabel("Find a machine and its services"),
     ).toHaveValue("vm-101");

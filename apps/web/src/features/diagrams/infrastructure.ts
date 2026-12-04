@@ -21,7 +21,7 @@ function guestEntity(id: string, kind: Entity["kind"]): Entity {
 export const overview: Diagram = {
   title: "Homelab logical map",
   description:
-    "The physical home network connects through one uplink to a Proxmox host. Inside it, the home LAN bridge supplies the OPNsense WAN interface. OPNsense routes production, DMZ and staging. External domain, DNS, source and hosting services are shown in their own layer; they are not additional network hops through the lab.",
+    "The physical home network connects through one uplink to a Proxmox host. Inside it, the home LAN bridge supplies the OPNsense WAN interface. OPNsense routes production, DMZ and staging. External DNS, source and hosting services are shown in their own layer; they are not additional network hops through the lab.",
   entities: {
     fiber: {
       label: "Internet / fiber",
@@ -70,13 +70,6 @@ export const overview: Diagram = {
       kind: "zone",
       detail:
         "A dedicated RHEL workload is attached to its own routed virtual network.",
-    },
-    dns: {
-      label: "AWS Route 53",
-      subtitle: "Hosted zone recorded",
-      kind: "cloud",
-      detail:
-        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
     },
     cloudflare: {
       label: "Cloudflare",
@@ -152,13 +145,6 @@ export const overview: Diagram = {
       from: "firewall",
       to: "staging",
       label: "Routed network",
-    },
-    {
-      from: "dns",
-      to: "cloudflare",
-      label: "Domain and DNS roles",
-      relation: "conceptual",
-      direction: "none",
     },
     {
       from: "github",
@@ -242,28 +228,22 @@ export const overviewWide: DiagramLayout = {
       w: 222,
       h: 62,
     },
-    dns: {
+    cloudflare: {
       x: 26,
       y: 590,
-      w: 164,
-      h: 94,
-    },
-    cloudflare: {
-      x: 208,
-      y: 590,
-      w: 164,
+      w: 222,
       h: 94,
     },
     github: {
-      x: 390,
+      x: 268,
       y: 590,
-      w: 164,
+      w: 222,
       h: 94,
     },
     vercel: {
-      x: 572,
+      x: 510,
       y: 590,
-      w: 164,
+      w: 222,
       h: 94,
     },
   },
@@ -301,12 +281,8 @@ export const overviewWide: DiagramLayout = {
       [621, 438],
     ],
     [
-      [190, 637],
-      [208, 637],
-    ],
-    [
-      [554, 637],
-      [572, 637],
+      [490, 637],
+      [510, 637],
     ],
   ],
   labels: [
@@ -397,16 +373,10 @@ export const overviewNarrow: DiagramLayout = {
       w: 266,
       h: 62,
     },
-    dns: {
+    cloudflare: {
       x: 24,
       y: 846,
-      w: 144,
-      h: 94,
-    },
-    cloudflare: {
-      x: 184,
-      y: 846,
-      w: 144,
+      w: 304,
       h: 94,
     },
     github: {
@@ -454,10 +424,6 @@ export const overviewNarrow: DiagramLayout = {
       [32, 449],
       [32, 727],
       [62, 727],
-    ],
-    [
-      [168, 893],
-      [184, 893],
     ],
     [
       [168, 1017],
@@ -561,13 +527,6 @@ export const detailed: Diagram = {
     services: guestEntity("vm-109", "database"),
     proxy: guestEntity("vm-100", "server"),
     rhel: guestEntity("vm-103", "terminal"),
-    dns: {
-      label: "AWS Route 53",
-      subtitle: "Hosted zone recorded",
-      kind: "cloud",
-      detail:
-        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
-    },
     cloudflare: {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
@@ -735,13 +694,6 @@ export const detailed: Diagram = {
       direction: "none",
     },
     {
-      from: "dns",
-      to: "cloudflare",
-      label: "Domain / DNS roles",
-      relation: "conceptual",
-      direction: "none",
-    },
-    {
       from: "cloudflare",
       to: "proxy",
       label: "Publishing path unverified",
@@ -823,7 +775,7 @@ export const detailedLayout: DiagramLayout = {
       h: 196,
       label: "EXTERNAL SERVICES",
       tone: "external",
-      subtitle: "Domain, publishing and delivery roles",
+      subtitle: "DNS, publishing and delivery roles",
     },
   ],
   nodes: {
@@ -947,28 +899,22 @@ export const detailedLayout: DiagramLayout = {
       w: 306,
       h: 86,
     },
-    dns: {
+    cloudflare: {
       x: 38,
       y: 1390,
-      w: 244,
-      h: 88,
-    },
-    cloudflare: {
-      x: 322,
-      y: 1390,
-      w: 244,
+      w: 316,
       h: 88,
     },
     github: {
-      x: 606,
+      x: 412,
       y: 1390,
-      w: 244,
+      w: 316,
       h: 88,
     },
     vercel: {
-      x: 890,
+      x: 786,
       y: 1390,
-      w: 212,
+      w: 316,
       h: 88,
     },
   },
@@ -1059,23 +1005,17 @@ export const detailedLayout: DiagramLayout = {
       [929, 1152],
     ],
     [
-      [160, 1478],
-      [160, 1508],
-      [444, 1508],
-      [444, 1478],
-    ],
-    [
-      [444, 1390],
-      [444, 1326],
+      [196, 1390],
+      [196, 1326],
       [744, 1326],
       [744, 915],
       [776, 915],
     ],
     [
-      [728, 1478],
-      [728, 1508],
-      [996, 1508],
-      [996, 1478],
+      [570, 1478],
+      [570, 1508],
+      [944, 1508],
+      [944, 1478],
     ],
   ],
   labels: [
@@ -1099,19 +1039,13 @@ export const detailedLayout: DiagramLayout = {
     },
     {
       edge: 17,
-      x: 302,
-      y: 1508,
-      width: 158,
-    },
-    {
-      edge: 18,
-      x: 594,
+      x: 470,
       y: 1326,
       width: 200,
     },
     {
-      edge: 19,
-      x: 862,
+      edge: 18,
+      x: 757,
       y: 1508,
       width: 160,
     },
@@ -1292,16 +1226,10 @@ export const detailedNarrow: DiagramLayout = {
       w: 280,
       h: 64,
     },
-    dns: {
+    cloudflare: {
       x: 24,
       y: 2068,
-      w: 144,
-      h: 90,
-    },
-    cloudflare: {
-      x: 184,
-      y: 2068,
-      w: 144,
+      w: 304,
       h: 90,
     },
     github: {
@@ -1404,10 +1332,6 @@ export const detailedNarrow: DiagramLayout = {
       [176, 1886],
     ],
     [
-      [168, 2113],
-      [184, 2113],
-    ],
-    [
       [328, 2113],
       [340, 2113],
       [340, 1640],
@@ -1437,15 +1361,8 @@ export const detailedNarrow: DiagramLayout = {
 export const publishing: Diagram = {
   title: "Service publishing",
   description:
-    "These are the publishing components and an illustrative request path, not a verified end-to-end route. Route 53 has a domain-management role; it is not a traffic hop. Cloudflare handles DNS and publishing. The outer ingress and tunnel handoff remain dashed and unverified. The audit recorded OPNsense forwarding to Traefik. Tom reports Authentik protection for selected monitoring interfaces.",
+    "These are the publishing components and an illustrative request path, not a verified end-to-end route. Cloudflare handles DNS and publishing. The outer ingress and tunnel handoff remain dashed and unverified. The audit recorded OPNsense forwarding to Traefik. Tom reports Authentik protection for selected monitoring interfaces.",
   entities: {
-    dns: {
-      label: "AWS Route 53",
-      subtitle: "Hosted zone recorded",
-      kind: "cloud",
-      detail:
-        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
-    },
     cloudflare: {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
@@ -1516,13 +1433,6 @@ export const publishing: Diagram = {
   ],
   edges: [
     {
-      from: "dns",
-      to: "cloudflare",
-      label: "Domain / DNS roles",
-      relation: "conceptual",
-      direction: "none",
-    },
-    {
       from: "client",
       to: "cloudflare",
       label: "Illustrative request",
@@ -1586,7 +1496,7 @@ export const publishingLayout: DiagramLayout = {
       h: 194,
       label: "EXTERNAL ROLES",
       tone: "external",
-      subtitle: "Domain management is separate from traffic",
+      subtitle: "DNS and publishing outside the homelab",
     },
     {
       x: 16,
@@ -1615,22 +1525,16 @@ export const publishingLayout: DiagramLayout = {
     },
   ],
   nodes: {
-    dns: {
+    client: {
       x: 38,
       y: 62,
-      w: 246,
+      w: 366,
       h: 80,
     },
     cloudflare: {
-      x: 330,
+      x: 502,
       y: 62,
-      w: 246,
-      h: 80,
-    },
-    client: {
-      x: 622,
-      y: 62,
-      w: 246,
+      w: 366,
       h: 80,
     },
     upstream: {
@@ -1672,18 +1576,12 @@ export const publishingLayout: DiagramLayout = {
   },
   routes: [
     [
-      [161, 142],
-      [161, 182],
-      [453, 182],
-      [453, 142],
+      [404, 102],
+      [502, 102],
     ],
     [
-      [622, 102],
-      [576, 102],
-    ],
-    [
-      [453, 142],
-      [453, 242],
+      [545, 142],
+      [545, 242],
       [161, 242],
       [161, 318],
     ],
@@ -1698,9 +1596,7 @@ export const publishingLayout: DiagramLayout = {
       [161, 526],
     ],
     [
-      [453, 142],
-      [453, 242],
-      [745, 242],
+      [745, 142],
       [745, 318],
     ],
     [
@@ -1724,25 +1620,19 @@ export const publishingLayout: DiagramLayout = {
   ],
   labels: [
     {
-      edge: 0,
-      x: 307,
-      y: 182,
-      width: 158,
-    },
-    {
-      edge: 2,
-      x: 270,
+      edge: 1,
+      x: 343,
       y: 242,
       width: 194,
     },
     {
-      edge: 5,
-      x: 650,
+      edge: 4,
+      x: 745,
       y: 242,
       width: 194,
     },
     {
-      edge: 8,
+      edge: 7,
       x: 599,
       y: 652,
       width: 140,
@@ -1794,16 +1684,10 @@ export const publishingNarrow: DiagramLayout = {
       w: 304,
       h: 70,
     },
-    dns: {
+    cloudflare: {
       x: 24,
       y: 170,
-      w: 144,
-      h: 90,
-    },
-    cloudflare: {
-      x: 184,
-      y: 170,
-      w: 144,
+      w: 304,
       h: 90,
     },
     upstream: {
@@ -1845,19 +1729,11 @@ export const publishingNarrow: DiagramLayout = {
   },
   routes: [
     [
-      [168, 215],
-      [184, 215],
-    ],
-    [
       [176, 128],
-      [176, 146],
-      [256, 146],
-      [256, 170],
+      [176, 170],
     ],
     [
-      [256, 260],
-      [256, 338],
-      [176, 338],
+      [176, 260],
       [176, 410],
     ],
     [
@@ -1891,31 +1767,31 @@ export const publishingNarrow: DiagramLayout = {
   ],
   labels: [
     {
-      edge: 2,
+      edge: 1,
       x: 176,
       y: 338,
       width: 194,
     },
     {
-      edge: 3,
+      edge: 2,
       x: 176,
       y: 505,
       width: 160,
     },
     {
-      edge: 6,
+      edge: 5,
       x: 176,
       y: 807,
       width: 174,
     },
     {
-      edge: 7,
+      edge: 6,
       x: 176,
       y: 949,
       width: 160,
     },
     {
-      edge: 8,
+      edge: 7,
       x: 176,
       y: 1116,
       width: 144,

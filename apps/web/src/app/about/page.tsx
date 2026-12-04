@@ -5,7 +5,7 @@ import { pageMetadata } from "../../lib/seo";
 
 export const metadata = pageMetadata(
   "About",
-  "Tom Kapon’s software development and IT support experience and current infrastructure security training.",
+  "Tom Kapon’s software development and IT support experience, homelab and cybersecurity learning.",
   "/about",
 );
 

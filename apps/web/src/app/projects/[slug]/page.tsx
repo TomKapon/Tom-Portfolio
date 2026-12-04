@@ -16,8 +16,9 @@ import {
   servicesNarrow,
   serviceView,
 } from "../../../features/diagrams/lab-views";
-import { caseStudies, reviewedEvidence } from "../../../content/case-studies";
+import { caseStudies, releaseEvidence } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
+import { PortfolioDomainMap } from "../../../features/diagrams/portfolio-domain-map";
 import {
   auditedOn,
   detailed,
@@ -207,53 +208,41 @@ export default async function CaseStudyPage({ params }: Props) {
             })}
           </dl>
           <div className="case-evidence">
-            <h3>Workflow evidence</h3>
+            <h3>Source and release checks</h3>
             <p>
-              These runs checked revision{" "}
-              <code>{reviewedEvidence.revision.slice(0, 7)}</code> on{" "}
-              {reviewedEvidence.date} in draft PR #5. They cover that reviewed
-              revision and its test scenarios.
+              Production release example: {releaseEvidence.date}, revision{" "}
+              <code>{releaseEvidence.revision.slice(0, 7)}</code>.
             </p>
             <ul className="evidence-links">
-              {(
-                [
-                  ["Validation run", reviewedEvidence.validation],
-                  ["Browser and runtime run", reviewedEvidence.browser],
-                  ["Security checks run", reviewedEvidence.security],
-                  ["CodeQL run", reviewedEvidence.codeql],
-                  ["Dependency review run", reviewedEvidence.dependencyReview],
-                ] as const
-              ).map(([label, run]) => (
-                <li key={run}>
-                  <TextLink href={`${profile.repository}/actions/runs/${run}`}>
-                    {label}
-                  </TextLink>
-                </li>
-              ))}
               <li>
-                <TextLink
-                  href={`${profile.repository}/tree/${reviewedEvidence.revision}/.github/workflows`}
-                >
-                  Workflow files at the reviewed revision
+                <TextLink href={`${profile.repository}/tree/main`}>
+                  Portfolio source
                 </TextLink>
               </li>
               <li>
-                <TextLink href={profile.repository}>Portfolio source</TextLink>
+                <TextLink
+                  href={`${profile.repository}/actions/runs/${releaseEvidence.production}`}
+                >
+                  Production release checks
+                </TextLink>
               </li>
             </ul>
           </div>
         </section>
       )}
-      <div className="case-narrative">
-        {caseStudy.sections.map((section) => (
-          <section key={section.title}>
-            <h2>{section.title}</h2>
-            {section.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </section>
-        ))}
-      </div>
+      {delivery && <PortfolioDomainMap />}
+      {caseStudy.sections.length > 0 && (
+        <div className="case-narrative">
+          {caseStudy.sections.map((section) => (
+            <section key={section.title}>
+              <h2>{section.title}</h2>
+              {section.paragraphs.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
       <div className="next-project">
         <p className="eyebrow">More work</p>
         <TextLink href={`/projects/${nextProject.slug}`}>

@@ -1,12 +1,7 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
-import {
-  bridges,
-  guests,
-  householdInventory,
-  physicalInventory,
-} from "../../content/homelab";
+import { useEffect, useId, useRef, useState } from "react";
+import { bridges, guests, physicalInventory } from "../../content/homelab";
 
 function showMachine(id: string, focus: boolean) {
   const card = document.getElementById(`inventory-${id}`);
@@ -18,6 +13,7 @@ function showMachine(id: string, focus: boolean) {
 
 export function HomelabInventory() {
   const id = useId();
+  const grid = useRef<HTMLDivElement>(null);
   const [machine, setMachine] = useState("");
   useEffect(() => {
     function followInventoryLink() {
@@ -25,9 +21,29 @@ export function HomelabInventory() {
       if (hash.startsWith("#inventory-"))
         showMachine(hash.slice("#inventory-".length), false);
     }
+    function repeatInventoryLink(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+      const link = event.target.closest<HTMLAnchorElement>(
+        'a[href^="#inventory-"]',
+      );
+      if (link?.hash === window.location.hash) followInventoryLink();
+    }
     followInventoryLink();
     window.addEventListener("hashchange", followInventoryLink);
-    return () => window.removeEventListener("hashchange", followInventoryLink);
+    document.addEventListener("click", repeatInventoryLink);
+    return () => {
+      window.removeEventListener("hashchange", followInventoryLink);
+      document.removeEventListener("click", repeatInventoryLink);
+    };
   }, []);
 
   return (
@@ -38,11 +54,20 @@ export function HomelabInventory() {
           id={id}
           value={machine}
           onChange={(event) => {
-            setMachine(event.target.value);
-            showMachine(event.target.value, true);
+            const nextMachine = event.target.value;
+            setMachine(nextMachine);
+            if (nextMachine) showMachine(nextMachine, true);
+            else
+              grid.current
+                ?.querySelectorAll<HTMLDetailsElement>("details[open]")
+                .forEach((card) => {
+                  card.open = false;
+                });
           }}
         >
-          <option value="">Choose a guest</option>
+          <option value="">
+            {machine ? "Close selected guest" : "Choose a guest"}
+          </option>
           {guests.map(({ id, name }) => (
             <option key={id} value={id}>
               {id} · {name}
@@ -50,11 +75,12 @@ export function HomelabInventory() {
           ))}
         </select>
       </div>
-      <div className="inventory-grid">
+      <div className="inventory-grid" ref={grid}>
         {guests.map((guest) => (
           <details
             className="inventory-card"
             id={`inventory-${guest.id}`}
+            name={`guest-inventory-${id}`}
             key={guest.id}
             onToggle={(event) => {
               if (event.currentTarget.open) setMachine(guest.id);
@@ -125,22 +151,6 @@ export function PhysicalInventory() {
             </div>
           ))}
         </dl>
-      </details>
-      <details className="inventory-card">
-        <summary>
-          <strong>Household client inventory</strong>
-        </summary>
-        <div className="inventory-card-body">
-          <p>
-            Individual connections, SSIDs, online states and VLAN assignments
-            were not established.
-          </p>
-          <ul>
-            {householdInventory.map((name) => (
-              <li key={name}>{name}</li>
-            ))}
-          </ul>
-        </div>
       </details>
     </div>
   );

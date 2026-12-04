@@ -98,6 +98,73 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   );
 });
 
+test("keeps guest selection exclusive across summaries, the selector and inventory links", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab#inventory-vm-100");
+  const finder = page.getByLabel("Find a machine and its services");
+  const cards = page.locator("#services .inventory-grid > .inventory-card");
+  const openCards = page.locator(
+    "#services .inventory-grid > .inventory-card[open]",
+  );
+  async function expectMachine(machine: string) {
+    await expect(openCards).toHaveCount(machine ? 1 : 0);
+    if (machine)
+      await expect(page.locator(`#inventory-${machine}`)).toHaveAttribute(
+        "open",
+        "",
+      );
+    await expect(finder).toHaveValue(machine);
+  }
+
+  await expect(cards).toHaveCount(9);
+  await expectMachine("vm-100");
+  const equipment = page.locator(".physical-inventory .inventory-card");
+  await equipment.locator("summary").click();
+  await expect(equipment).toHaveAttribute("open", "");
+
+  await finder.selectOption("vm-101");
+  await expectMachine("vm-101");
+  await expect(page.locator("#inventory-vm-101 summary")).toBeFocused();
+  const summary = page.locator("#inventory-vm-102 summary");
+  await summary.click();
+  await expectMachine("vm-102");
+  await summary.click();
+  await expectMachine("");
+  await summary.press("Space");
+  await expectMachine("vm-102");
+  await finder.selectOption({ label: "Close selected guest" });
+  await expectMachine("");
+
+  await page.evaluate(() => {
+    window.location.hash = "#inventory-vm-103";
+  });
+  await expectMachine("vm-103");
+  await page
+    .locator("#inventory-vm-103")
+    .getByRole("link", { name: "Locate in Proxmox topology" })
+    .click();
+  const topology = page.locator("#topology");
+  await expect(topology.getByLabel("Find a component")).toHaveValue("rhel");
+  await expect(
+    topology.locator('.diagram-scroll [data-node-id="rhel"]:visible'),
+  ).toBeFocused();
+  const servicesLink = topology.getByRole("link", {
+    name: "View machine services",
+  });
+  await servicesLink.click();
+  await expectMachine("vm-103");
+
+  await finder.selectOption("vm-100");
+  await expectMachine("vm-100");
+  await expect(page).toHaveURL(/#inventory-vm-103$/);
+  await servicesLink.click();
+  await expectMachine("vm-103");
+  await expect(equipment).toHaveAttribute("open", "");
+  await expect(page.getByText("Household client inventory")).toHaveCount(0);
+});
+
 test("fits mobile, offers touch-sized navigation and honors reduced motion", async ({
   page,
 }) => {
@@ -236,6 +303,8 @@ test("keeps historical URLs usable and all internal content links reachable", as
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const publicOrigin = "https://kapon-myportfolio.com";
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");
@@ -247,6 +316,67 @@ test("keeps historical URLs usable and all internal content links reachable", as
     "/projects/portfolio-ci-cd-testing",
   ]) {
     await page.goto(path);
+    const canonical = path === "/" ? publicOrigin : publicOrigin + path;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      canonical,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      canonical,
+    );
+    const person = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent();
+    expect(JSON.parse(person ?? "{}")).toMatchObject({
+      url: publicOrigin + "/",
+    });
+    if (path === "/projects/portfolio-ci-cd-testing") {
+      const map = page.getByRole("region", {
+        name: "Domain and hosting",
+        exact: true,
+      });
+      await expect(map.locator(".domain-attachment-note")).toContainText(
+        "Custom domain connected",
+      );
+      await map.getByText("View DNS configuration", { exact: true }).click();
+      await expect(map.locator(".domain-records")).toContainText(
+        "coco.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "martin.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "216.198.79.1",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "Proxied · Auto TTL",
+      );
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        const diagram = map.locator(".diagram-scroll .diagram-svg:visible");
+        await expect(diagram.locator("[data-node-id]")).toHaveCount(5);
+        await expect(map.locator(".domain-attachment-note")).toBeVisible();
+        if (test.info().project.name === "chromium" && width !== 320) {
+          const screenshot = test.info().outputPath(`domain-map-${width}.png`);
+          await map.screenshot({ path: screenshot, animations: "disabled" });
+          await test.info().attach(`Domain map at ${width}px`, {
+            path: screenshot,
+            contentType: "image/png",
+          });
+        }
+      }
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    }
     const routes = await page
       .locator('a[href^="/"]')
       .evaluateAll((links) =>
@@ -261,6 +391,14 @@ test("keeps historical URLs usable and all internal content links reachable", as
     for (const route of routes)
       expect((await request.get(route)).ok(), route).toBe(true);
   }
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain(
+    `<loc>${publicOrigin}/projects/portfolio-ci-cd-testing</loc>`,
+  );
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain(`Sitemap: ${publicOrigin}/sitemap.xml`);
   const response = await page.goto("/projects/missing");
   expect(response?.status()).toBe(404);
   await expect(

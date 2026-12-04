@@ -1,8 +1,8 @@
 # Tom Kapon — Portfolio
 
-[Visit my portfolio](https://tom-portfolio-tau.vercel.app)
+[Visit my portfolio](https://kapon-myportfolio.com)
 
-I'm Tom, based in Crissier, Switzerland. My background is in C#/.NET development, followed by IT support. I'm now building on that experience through Linux infrastructure, automation and security work in my homelab and this portfolio.
+I'm Tom, based in Crissier, Switzerland. My background is in C#/.NET development, followed by IT support. I run a Proxmox homelab and document the infrastructure, troubleshooting and software behind my projects. I'm looking for opportunities in cybersecurity.
 
 ## My homelab
 
@@ -22,7 +22,8 @@ The pipeline case study explains those checks and how I use preview deployments 
 
 ## What I'm studying
 
-I'm working through Hack The Box Academy's Junior Cybersecurity Analyst path, with CJCA as my next certification goal and CPTS planned after that. My longer-term interest is offensive infrastructure security: understanding how systems can fail and how to test the protections around them.
+- **Cybersecurity analysis:** I'm studying Hack The Box Academy's Junior Cybersecurity Analyst path, covering offensive and defensive fundamentals. My certification goal is HTB CJCA.
+- **Penetration testing:** Practical penetration testing and reporting are part of my learning goals. My certification goals are HTB CPTS and OffSec OSCP.
 
 ## Run locally
 
