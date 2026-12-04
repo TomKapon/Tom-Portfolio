@@ -6,7 +6,7 @@ The GitHub contract and inherited workflows remain authoritative. [Portfolio CI/
 
 - Playwright covers Chromium, Firefox and WebKit. Axe checks named routes and selected diagram states.
 - Visual baselines run through the digest-pinned Playwright Ubuntu image with reduced motion and bundled fonts. To review an intended layout change, run `pnpm test:visual --update-snapshots=changed` after building and inspect the actual PNG diff before committing it.
-- LHCI runs three mobile lab audits per page, writes filesystem reports and asserts medians for score, LCP, CLS and total blocking time. Total blocking time is a lab diagnostic.
+- LHCI runs three mobile lab audits per page with Chrome DevTools applying network and CPU throttling during each load. It writes filesystem reports and asserts medians for score, LCP, CLS and total blocking time. Total blocking time is a lab diagnostic. [Lighthouse throttling modes](https://github.com/GoogleChrome/lighthouse/blob/main/docs/throttling.md)
 - ZAP runs the pinned baseline scanner against the two loopback applications. The baseline uses a spider and passive rules. There is no active scan. WARN, FAIL and tool errors fail the job. Rule 10049 reports expected cache classifications as informational, including deliberately non-storable nonce-bearing HTML and immutable fingerprinted assets. CSP errors and missing MIME-sniffing or frame-protection headers remain failures.
 - The SBOM uses the pinned official CycloneDX JavaScript library to serialize the pnpm v9 lock graph. It includes workspace projects, development tools and platform-specific optional dependencies. The footprint differs from the packages loaded in each deployment.
 

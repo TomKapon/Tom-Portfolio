@@ -7,6 +7,7 @@ module.exports = {
       ],
       numberOfRuns: 3,
       settings: {
+        throttlingMethod: "devtools",
         onlyCategories: [
           "performance",
           "accessibility",
