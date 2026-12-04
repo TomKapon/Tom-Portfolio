@@ -25,6 +25,7 @@ export interface Edge {
   to: string;
   relation?: Relation;
   label?: string;
+  direction?: "forward" | "none";
 }
 export interface Diagram {
   title: string;
@@ -41,7 +42,7 @@ export interface Box {
 export interface Boundary extends Box {
   label: string;
   subtitle?: string;
-  tone?: "production" | "dmz" | "staging" | "external";
+  tone?: "production" | "dmz" | "staging" | "external" | "physical" | "host";
 }
 export interface DiagramLayout {
   width: number;
@@ -49,11 +50,12 @@ export interface DiagramLayout {
   nodes: Readonly<Record<string, Box>>;
   routes: readonly (readonly Point[])[];
   boundaries?: readonly Boundary[];
+  labels?: readonly { edge: number; x: number; y: number; width: number }[];
 }
 
 export const relationLabels: Record<Relation, string> = {
-  verified: "Verified connection",
-  conceptual: "Conceptual or unverified",
+  verified: "Recorded relationship",
+  conceptual: "Illustrative / unverified path",
   historical: "Previously used",
 };
 
@@ -85,4 +87,30 @@ export function connectedIds(edges: readonly Edge[], selected: string | null) {
 
 export function horizontalBox(x: number, y: number, w: number, h = 58): Box {
   return { x, y, w, h };
+}
+
+/** Deterministic wrapping keeps SVG labels readable without browser measurement. */
+export function textLines(text: string, width: number, fontSize: number) {
+  const measure = (word: string) =>
+    [...word].reduce((length, character) => {
+      const factor = /[ilI.,'’ :]/.test(character)
+        ? 0.3
+        : /[MW@%]/.test(character)
+          ? 0.9
+          : /[A-Z0-9]/.test(character)
+            ? 0.64
+            : 0.56;
+      return length + factor * fontSize;
+    }, 0);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const candidate = line ? line + " " + word : word;
+    if (line && measure(candidate) > width) {
+      lines.push(line);
+      line = word;
+    } else line = candidate;
+  }
+  if (line) lines.push(line);
+  return lines;
 }

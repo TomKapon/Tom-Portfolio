@@ -24,7 +24,7 @@ describe("public project and metadata content", () => {
     expect(getProjects("infrastructure")).toHaveLength(1);
     expect(getProjects()).toHaveLength(projects.length);
     expect(pageMetadata("Home", "Description", "/").title).toBe(
-      "Tom Kapon — Personal Technology Portfolio",
+      "Tom Kapon — Software, Infrastructure & Cybersecurity",
     );
   });
 

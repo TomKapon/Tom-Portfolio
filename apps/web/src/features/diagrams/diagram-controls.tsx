@@ -8,9 +8,11 @@ import type { Diagram, DiagramLayout } from "./model";
 export function DiagramControls({
   diagram,
   layout,
+  mobile,
 }: {
   diagram: Diagram;
   layout: DiagramLayout;
+  mobile?: DiagramLayout;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -19,6 +21,7 @@ export function DiagramControls({
   const dialog = useRef<HTMLDialogElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const dialogTitle = useId();
+  const focusId = useId();
 
   useEffect(() => {
     const element = viewer.current;
@@ -46,13 +49,29 @@ export function DiagramControls({
   }
 
   const entity = selected ? diagram.entities[selected] : undefined;
-  const plot = (
+  const renderPlot = (composition: DiagramLayout) => (
     <DiagramPlot
       diagram={diagram}
-      layout={layout}
+      layout={composition}
       selected={selected}
       onSelect={toggleNode}
     />
+  );
+  const plot = mobile ? (
+    <div
+      className="diagram-responsive"
+      data-wide={
+        layout.width > 1000 ? "large" : layout.width > 840 ? "medium" : "small"
+      }
+    >
+      <div className="diagram-desktop">{renderPlot(layout)}</div>
+      <div className="diagram-mobile">{renderPlot(mobile)}</div>
+    </div>
+  ) : (
+    renderPlot(layout)
+  );
+  const connections = diagram.edges.filter(
+    ({ from, to }) => from === selected || to === selected,
   );
   const selection = (
     <div className="diagram-selection" aria-live="polite">
@@ -60,6 +79,19 @@ export function DiagramControls({
         <>
           <strong>{entity.label}</strong>
           <p>{entity.detail}</p>
+          {connections.length > 0 && (
+            <ul aria-label="Related components">
+              {connections.map((edge) => {
+                const other = edge.from === selected ? edge.to : edge.from;
+                return (
+                  <li key={edge.from + "-" + edge.to}>
+                    {diagram.entities[other].label}
+                    {edge.label ? " · " + edge.label.toLowerCase() : ""}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </>
       ) : (
         <p>Select a node for details and its direct connections.</p>
@@ -96,6 +128,21 @@ export function DiagramControls({
             <Expand size={15} aria-hidden="true" /> Expand
           </button>
         </div>
+      </div>
+      <div className="diagram-focus">
+        <label htmlFor={focusId}>Find a component</label>
+        <select
+          id={focusId}
+          value={selected ?? ""}
+          onChange={(event) => setSelected(event.target.value || null)}
+        >
+          <option value="">Show the whole topology</option>
+          {Object.entries(diagram.entities).map(([key, item]) => (
+            <option key={key} value={key}>
+              {item.label}
+            </option>
+          ))}
+        </select>
       </div>
       <div
         className="diagram-scroll diagram-scroll--topology"

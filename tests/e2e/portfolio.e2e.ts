@@ -114,6 +114,54 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
 });
 
+test("keeps the homelab diagrams readable and selectable on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  const plots = page.locator(".diagram-svg:visible");
+  expect(await plots.count()).toBe(3);
+  const sizing = await plots.evaluateAll((elements) =>
+    elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const box = svg.getBoundingClientRect();
+      const label = svg.querySelector(".diagram-label");
+      return {
+        left: box.left,
+        right: box.right,
+        labelSize:
+          (Number.parseFloat(getComputedStyle(label!).fontSize) * box.width) /
+          svg.viewBox.baseVal.width,
+      };
+    }),
+  );
+  for (const plot of sizing) {
+    expect(plot.left).toBeGreaterThanOrEqual(0);
+    expect(plot.right).toBeLessThanOrEqual(390);
+    expect(plot.labelSize).toBeGreaterThanOrEqual(13.5);
+  }
+
+  const topology = page.getByRole("region", {
+    name: "Scrollable topology",
+    exact: true,
+  });
+  const production = topology.getByRole("button", {
+    name: /^Production /,
+  });
+  await production.click();
+  await expect(production).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    topology.locator(".diagram-edge-label:visible").first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(production).toHaveAttribute("aria-pressed", "false");
+});
+
 test("keeps historical URLs usable and all internal content links reachable", async ({
   page,
   request,

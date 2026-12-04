@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   connectionPath,
   connectedIds,
+  textLines,
   type Diagram,
 } from "../src/features/diagrams/model";
 
@@ -31,6 +32,17 @@ describe("diagram geometry and selection", () => {
     ).toBe("M 10 20 H 40 V 70 H 90");
   });
 
+  it("wraps long labels at word boundaries without losing their content", () => {
+    const label = "Production applications and identity";
+    const lines = textLines(label, 125, 16);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join(" ")).toBe(label);
+    expect(lines.every((line) => line.length > 0)).toBe(true);
+    expect(textLines("", 125, 16)).toEqual([]);
+    expect(textLines("OPNsense", 10, 16)).toEqual(["OPNsense"]);
+    expect(textLines("WiFi management", 500, 16)).toEqual(["WiFi management"]);
+  });
+
   it("rejects diagonals or a path with no segment", () => {
     expect(() =>
       connectionPath([
@@ -58,13 +70,16 @@ describe("diagram geometry and selection", () => {
 import {
   detailed,
   detailedLayout,
+  detailedNarrow,
   observability,
   observabilityLayout,
+  observabilityNarrow,
   overview,
   overviewNarrow,
   overviewWide,
   publishing,
   publishingLayout,
+  publishingNarrow,
 } from "../src/features/diagrams/infrastructure";
 import {
   method,
@@ -80,10 +95,13 @@ import type { DiagramLayout } from "../src/features/diagrams/model";
 
 const compositions: [Diagram, DiagramLayout][] = [
   [detailed, detailedLayout],
+  [detailed, detailedNarrow],
   [observability, observabilityLayout],
+  [observability, observabilityNarrow],
   [overview, overviewNarrow],
   [overview, overviewWide],
   [publishing, publishingLayout],
+  [publishing, publishingNarrow],
   [method, methodNarrow],
   [method, methodWide],
   [pipeline, pipelineNarrow],
@@ -94,6 +112,15 @@ describe("authored diagram layouts", () => {
   it.each(compositions.map(([graph, layout]) => ({ graph, layout })))(
     "routes every connection inside the canvas for $graph.title",
     ({ graph, layout }) => {
+      expect(Object.keys(layout.nodes).sort()).toEqual(
+        Object.keys(graph.entities).sort(),
+      );
+      for (const box of Object.values(layout.nodes)) {
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.y).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.w).toBeLessThanOrEqual(layout.width);
+        expect(box.y + box.h).toBeLessThanOrEqual(layout.height);
+      }
       expect(layout.routes).toHaveLength(graph.edges.length);
       for (const [index, edge] of graph.edges.entries()) {
         const route = layout.routes[index];

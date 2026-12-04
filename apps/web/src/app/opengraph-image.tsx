@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { profile } from "../content/profile";
 
-export const alt = "Tom Kapon — Personal Technology Portfolio";
+export const alt = "Tom Kapon — Software, Infrastructure & Cybersecurity";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +28,7 @@ export default function SocialImage() {
           color: "#b8cce0",
         }}
       >
-        PERSONAL TECHNOLOGY PORTFOLIO
+        SOFTWARE · INFRASTRUCTURE · SECURITY
       </div>
       <div
         style={{
@@ -40,7 +41,7 @@ export default function SocialImage() {
         Tom Kapon
       </div>
       <div style={{ display: "flex", fontSize: 37, marginTop: 14 }}>
-        Building systems. Exploring their limits.
+        {profile.focus}
       </div>
       <div
         style={{
@@ -59,7 +60,7 @@ export default function SocialImage() {
           color: "#aebdcb",
         }}
       >
-        Software engineering · Linux infrastructure · Cybersecurity
+        Development experience. Linux practice. A growing focus on security.
       </div>
     </div>,
     size,

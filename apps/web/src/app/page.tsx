@@ -89,20 +89,19 @@ function Hero() {
         <div className="shell hero-inner">
           <div className="hero-copy">
             <p className="eyebrow hero-eyebrow">
-              Personal technology portfolio
+              Software · Infrastructure · Security
             </p>
             <h1 id="hero-title">{profile.name}</h1>
             <div className="hero-intro">
               <p className="hero-headline">
-                Building systems.
+                Software development,
                 <br />
-                <span>Exploring their limits.</span>
+                <span>
+                  infrastructure &amp;
+                  <br /> cybersecurity.
+                </span>
               </p>
-              <p className="hero-description">
-                I come from software development and IT support. Today I build
-                Linux infrastructure and develop my skills in networking,
-                cybersecurity and AI-assisted engineering.
-              </p>
+              <p className="hero-description">{profile.introduction}</p>
               <div className="hero-actions">
                 <PrimaryLink href="#work">Explore my work</PrimaryLink>
                 <Link className="button button--quiet" href="#contact">
@@ -135,7 +134,7 @@ export default function Homepage() {
         aria-labelledby="work-title"
       >
         <p className="eyebrow">Selected work</p>
-        <h2 id="work-title">Engineering in practice.</h2>
+        <h2 id="work-title">What I’m building and learning.</h2>
         <div className="homelab-feature">
           <div className="overview-figure">
             <DiagramFigure
@@ -179,7 +178,7 @@ export default function Homepage() {
           diagram={pipeline}
           layout={pipelineWide}
           mobile={pipelineNarrow}
-          note="Illustrative workflow"
+          note="From a change to a release"
         />
       </section>
 
@@ -187,12 +186,13 @@ export default function Homepage() {
         <div className="shell method-inner">
           <div className="method-intro">
             <p className="eyebrow">Engineering practice</p>
-            <h2 id="method-title">AI-Assisted Engineering &amp; Automation</h2>
+            <h2 id="method-title">How I use AI in my work.</h2>
             <p>
-              I set the objective, review the work and decide what ships. I used
-              AI to organize the homelab audit, compare portfolio architecture
-              options and draft tests, then checked the results against the
-              evidence.
+              I use AI to work through problems, compare approaches and draft
+              code or tests. For this portfolio, that included organizing the
+              homelab audit and exploring how to structure the web app and API.
+              I check the output against the code and the systems I run, then
+              decide what to keep.
             </p>
           </div>
           <div>
@@ -219,12 +219,13 @@ export default function Homepage() {
           <div>
             <p className="eyebrow">Professional background</p>
             <h2 id="background-title">
-              From software
-              <br /> to systems.
+              From development
+              <br /> to infrastructure.
             </h2>
             <p>
-              My work in development and IT support informs how I run
-              infrastructure and study security.
+              Software development taught me how applications work. IT support
+              taught me how to investigate problems when they don’t. I’m
+              bringing both into my work with Linux and security.
             </p>
             <TextLink href="/about">More about my background</TextLink>
           </div>

@@ -41,11 +41,12 @@ export function SiteFooter() {
             <p className="eyebrow">Contact</p>
             <h2>
               Let’s talk
-              <br className="footer-break" /> systems.
+              <br className="footer-break" /> technology.
             </h2>
             <p>
-              I’m interested in infrastructure security, DevSecOps and the
-              problems that bring them together.
+              I’m interested in work and conversations around Linux,
+              infrastructure and cybersecurity. You can find my projects and
+              ongoing work on GitHub.
             </p>
           </div>
           <a className="contact-link" href={profile.github}>
