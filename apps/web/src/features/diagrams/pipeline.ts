@@ -49,12 +49,12 @@ const gateEdges: Edge[] = gate.needs.map((id) => ({
 export const pipeline: Diagram = {
   title: "Portfolio delivery pipeline",
   description:
-    "Pull requests trigger separate validation, browser, security, CodeQL and dependency review workflows. Quality, tests and build run independently inside validation, each installing frozen dependencies. The validation gate waits for all three. Vercel preview validation is a separate check. The manual production workflow independently reruns validation, security, CodeQL and browser checks on main before deployment.",
+    "Pull requests trigger separate validation, browser, security, CodeQL and dependency review workflows. Quality, tests and build run independently inside validation, each installing frozen dependencies. The validation gate waits for all three. Vercel preview deployment and verification use a separately triggered manual workflow. The manual production workflow independently reruns validation, security, CodeQL and browser checks on main before deployment.",
   entities: {
     pull: {
       label: "GitHub PR",
       kind: "commit",
-      detail: "Pull request to a protected delivery branch.",
+      detail: "Pull request to development or main.",
     },
     install: {
       label: "Frozen install",
@@ -81,12 +81,14 @@ export const pipeline: Diagram = {
     },
     preview: {
       label: "Preview verification",
+      subtitle: "Manual workflow",
       kind: "cloud",
       detail:
-        "The preview workflow independently verifies both deployed applications.",
+        "A manually triggered workflow deploys both preview applications and checks the deployed routes and responses.",
     },
     production: {
       label: "Manual production",
+      subtitle: "Reruns required checks",
       kind: "cloud",
       detail: `The workflow waits for ${workflows.production.release.needs.join(", ")} and uses the production environment.`,
     },
@@ -99,11 +101,13 @@ export const pipeline: Diagram = {
     ...gateEdges,
     { from: "pull", to: "browser" },
     { from: "pull", to: "security" },
-    { from: "pull", to: "preview", relation: "conceptual" },
   ],
 };
 
 export const pipelineWide: DiagramLayout = {
+  boundaries: [
+    { ...box(893, 5, 214, 263), label: "MANUAL WORKFLOWS", tone: "external" },
+  ],
   width: 1120,
   height: 279,
   nodes: {
@@ -166,16 +170,13 @@ export const pipelineWide: DiagramLayout = {
       [779, 272],
       [779, 265],
     ],
-    [
-      [98, 98],
-      [98, 11],
-      [1002, 11],
-      [1002, 40],
-    ],
   ],
 };
 
 export const pipelineNarrow: DiagramLayout = {
+  boundaries: [
+    { ...box(8, 400, 336, 187), label: "MANUAL WORKFLOWS", tone: "external" },
+  ],
   width: 352,
   height: 597,
   nodes: {
@@ -235,12 +236,6 @@ export const pipelineNarrow: DiagramLayout = {
       [8, 46],
       [8, 206],
       [18, 206],
-    ],
-    [
-      [18, 46],
-      [8, 46],
-      [8, 460],
-      [18, 460],
     ],
   ],
 };

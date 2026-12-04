@@ -7,10 +7,13 @@ import {
   auditedOn,
   detailed,
   detailedLayout,
+  detailedNarrow,
   observability,
   observabilityLayout,
+  observabilityNarrow,
   publishing,
   publishingLayout,
+  publishingNarrow,
 } from "../../../features/diagrams/infrastructure";
 import {
   validationJobs,
@@ -74,6 +77,7 @@ export default async function CaseStudyPage({ params }: Props) {
             <DiagramFigure
               diagram={detailed}
               layout={detailedLayout}
+              mobile={detailedNarrow}
               interactive
               note={`Inventory / ${auditedOn}`}
             />
@@ -82,11 +86,13 @@ export default async function CaseStudyPage({ params }: Props) {
             <DiagramFigure
               diagram={publishing}
               layout={publishingLayout}
+              mobile={publishingNarrow}
               note="Request paths and identity"
             />
             <DiagramFigure
               diagram={observability}
               layout={observabilityLayout}
+              mobile={observabilityNarrow}
               note="Metrics and availability"
             />
           </div>
@@ -99,7 +105,7 @@ export default async function CaseStudyPage({ params }: Props) {
             diagram={pipeline}
             layout={pipelineWide}
             mobile={pipelineNarrow}
-            note="Illustrative workflow"
+            note="From a change to a release"
           />
           <dl className="lane-list">
             {validationJobs.map((checks, index) => {

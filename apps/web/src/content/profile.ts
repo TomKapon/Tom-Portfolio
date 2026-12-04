@@ -2,12 +2,13 @@ export const profile = {
   name: "Tom Kapon",
   origin: "https://tom-portfolio-tau.vercel.app",
   github: "https://github.com/TomKapon",
+  focus: "Software development, infrastructure & cybersecurity",
   introduction:
-    "I spent about a decade developing software, then worked in IT support in Switzerland. Today I build and run my own Linux infrastructure as I develop my skills in networking, cybersecurity and AI-assisted engineering.",
+    "I spent nearly a decade developing software before moving into IT support in Switzerland. These days, I work with Linux, run my own infrastructure and keep building my skills in networking and cybersecurity.",
   about: [
-    "My background is in C# and .NET development. I built and maintained applications with React and Angular and worked with REST APIs, SQL and Git. In Switzerland, I moved into IT support, where I worked on Windows, Microsoft 365, Active Directory, VPNs and network troubleshooting.",
-    "Running my own infrastructure gives me a place to follow a problem from the application down to the network. I work with Linux, virtualization, routing, service publishing and monitoring. I’m developing a specialization in infrastructure security and DevSecOps, with longer-term interests in offensive security, vulnerability research and reverse engineering.",
-    "I’m working through the Junior Cybersecurity Analyst path on Hack The Box Academy. It’s part of my current training alongside the practical work I do in the lab.",
+    "I started in software development, building and maintaining C#/.NET applications with React and Angular. I worked with REST APIs, SQL and Git. Later, in IT support in Switzerland, my day-to-day work shifted to Windows, Microsoft 365, Active Directory, VPNs and troubleshooting.",
+    "My homelab is where I get to work through the whole problem. I deploy Linux services, configure networks and investigate what happens when something stops working. Following a request from an application down to the network helps me connect what I learned as a developer with the systems that keep it running.",
+    "Cybersecurity is where I’m taking that experience next. I’m working through the Junior Cybersecurity Analyst path on Hack The Box Academy alongside the practical work I do in the lab. My current focus is infrastructure security and DevSecOps, with longer-term interests in offensive security, vulnerability research and reverse engineering.",
   ],
 };
 
@@ -28,7 +29,7 @@ export const professionalPath = [
     period: "Hands-on practice",
     title: "Infrastructure engineering",
     description:
-      "Run a Proxmox homelab to practise Linux administration, routing, monitoring and service publishing.",
+      "Run my own Proxmox lab and work through Linux, routing, monitoring and service publishing problems.",
   },
   {
     period: "In progress",
@@ -80,8 +81,8 @@ export const experience = [
 ] as const;
 
 export const aiApplications = [
-  "Software development and refactoring",
-  "Infrastructure analysis and troubleshooting",
-  "Technical research and documentation",
-  "Automated verification",
+  "Writing and reviewing code",
+  "Investigating infrastructure problems",
+  "Researching and documenting decisions",
+  "Drafting tests and checking results",
 ] as const;

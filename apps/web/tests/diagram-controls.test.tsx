@@ -11,6 +11,23 @@ import {
 afterEach(cleanup);
 
 describe("interactive topology", () => {
+  it("finds a component from the selector and returns to the whole topology", async () => {
+    const user = userEvent.setup();
+    render(<DiagramControls diagram={detailed} layout={detailedLayout} />);
+    const finder = screen.getByRole("combobox", { name: "Find a component" });
+    const firewall = screen.getByRole("button", {
+      name: "OPNsense Virtual firewall",
+    });
+    await user.selectOptions(finder, "firewall");
+    expect(firewall).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("list", { name: "Related components" }),
+    ).toBeInTheDocument();
+    await user.selectOptions(finder, "");
+    expect(firewall).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+  });
+
   it("shows selected details and highlights direct neighbors using the keyboard", async () => {
     const user = userEvent.setup();
     render(<DiagramControls diagram={detailed} layout={detailedLayout} />);
