@@ -6,9 +6,15 @@ const pipeline = "/projects/portfolio-ci-cd-testing";
 
 async function revealPlot(viewer: Locator) {
   const plot = viewer.getByRole("region", { name: /^Current flow step:/ });
-  await plot.evaluate((element) =>
-    element.scrollIntoView({ block: "center", behavior: "instant" }),
-  );
+  // Start the viewport test after the client flow controls and fonts are ready.
+  await expect(
+    viewer.getByRole("button", { name: "Replay", exact: true }),
+  ).toBeVisible();
+  await plot.evaluate(async (element) => {
+    await document.fonts.ready;
+    element.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  await expect(plot).toBeInViewport({ ratio: 0.95 });
   await expect(plot).toHaveAttribute("data-playing", "");
   await expect(
     plot.locator(".diagram-svg:visible .diagram-trace").first(),
