@@ -316,7 +316,10 @@ test("keeps historical URLs usable and all internal content links reachable", as
   ]) {
     await page.goto(path);
     if (path === "/projects/portfolio-ci-cd-testing") {
-      const map = page.getByRole("region", { name: "Domain and hosting" });
+      const map = page.getByRole("region", {
+        name: "Domain and hosting",
+        exact: true,
+      });
       await expect(map.locator(".domain-launch-note")).toContainText(
         "when the site is ready to launch",
       );
