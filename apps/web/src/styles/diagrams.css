@@ -141,11 +141,10 @@
 }
 .diagram-trace {
   stroke: #d6e9f3;
-  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-dasharray: 12 88;
   stroke-width: 4;
-  animation: diagram-signal 2.2s linear both paused;
+  animation: diagram-signal 8s linear both paused;
 }
 [data-playing] .diagram-trace {
   animation-play-state: running;
@@ -166,6 +165,7 @@
     stroke-dashoffset: 12;
     opacity: 0.95;
   }
+  40%,
   to {
     stroke-dashoffset: -100;
     opacity: 0.95;
@@ -345,12 +345,6 @@
   max-width: 440px;
   margin-inline: auto;
 }
-.flow-stage-title {
-  margin: 0;
-  padding: 0.75rem 1rem 0.25rem;
-  color: #e5d4b7;
-  font-size: 0.86rem;
-}
 .flow-stage .diagram-svg {
   min-width: 0;
   max-height: none;
@@ -363,34 +357,38 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   }
 }
-.flow-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.9rem 1rem;
-  color: #e5edf4;
+.flow-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
   font-size: 0.92rem;
 }
-.flow-controls select {
-  min-height: 44px;
-  max-width: 100%;
-  min-width: 0;
-  border: 1px solid #698194;
-  border-radius: 5px;
-  color: #e6edf2;
-  background: #1e303d;
-  font: inherit;
-  padding-inline: 0.5rem;
+.flow-captions {
+  display: grid;
 }
-.flow-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
+/* All captions size the same cell so wrapping cannot move the full diagram. */
 .flow-step {
-  flex: 1 0 100%;
-  margin: 0;
+  grid-area: 1 / 1;
+}
+.flow-step[aria-hidden="true"] {
+  visibility: hidden;
+}
+.flow-step strong {
+  color: var(--text);
+}
+.flow-name {
+  display: block;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+.flow-toggle {
+  width: 44px;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
 }
 .flow-transcript {
   padding: 0 1rem 0.6rem;
@@ -400,6 +398,15 @@
 .flow-transcript summary {
   cursor: pointer;
   padding-block: 0.4rem;
+}
+.flow-transcript > div {
+  margin-top: 0.5rem;
+}
+.flow-transcript ol {
+  padding-inline-start: 1.6em;
+}
+.flow-transcript li + li {
+  margin-top: 0.25rem;
 }
 .diagram-selection a,
 .inventory a {
@@ -470,13 +477,9 @@
 }
 
 @container (max-width: 420px) {
-  .flow-stage-title,
-  .flow-controls,
+  .flow-caption,
   .flow-transcript {
     padding-inline: 0.75rem;
-  }
-  .flow-controls label {
-    flex-basis: 100%;
   }
 }
 

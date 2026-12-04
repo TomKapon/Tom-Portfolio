@@ -107,7 +107,7 @@ describe("interactive topology", () => {
 });
 
 describe("illustrative flow controls", () => {
-  it("steps through inspected dependencies without markers under reduced motion", async () => {
+  it("offers every sequence in the transcript without moving under reduced motion", async () => {
     const user = userEvent.setup();
     const { container } = render(
       <DiagramControls
@@ -116,27 +116,26 @@ describe("illustrative flow controls", () => {
         interactive={false}
       />,
     );
+    const caption = container.querySelector(".flow-step:not([aria-hidden])");
+    expect(caption).toHaveTextContent(
+      /Step 1 of 2.*server uses its PostgreSQL/,
+    );
     expect(
-      screen.queryByRole("button", { name: "Play" }),
+      screen.queryByRole("button", { name: /animation/ }),
     ).not.toBeInTheDocument();
     expect(container.querySelector(".diagram-trace")).toBeNull();
-    await user.selectOptions(screen.getByLabelText("Illustrative flow"), "1");
-    expect(container.querySelector(".flow-step")).toHaveTextContent(
-      /dependency was inspected before VM 101/,
-    );
-    await user.click(screen.getByRole("button", { name: "Next step" }));
-    expect(container.querySelector(".flow-step")).toHaveTextContent(
-      /uses its own PostgreSQL/,
-    );
-    expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
-    await user.click(screen.getByRole("button", { name: "Previous step" }));
+    await user.click(screen.getByText("Read all steps"));
+    const transcript = container.querySelector(".flow-transcript");
+    if (!(transcript instanceof HTMLElement))
+      throw new Error("Expected a transcript.");
+    expect(within(transcript).getAllByRole("listitem")).toHaveLength(4);
     expect(
-      screen.getByRole("button", { name: "Previous step" }),
-    ).toBeDisabled();
-    expect(container.querySelector(".diagram-trace")).toBeNull();
+      within(transcript).getByText(/uses its own PostgreSQL/),
+    ).toBeVisible();
+    expect(caption).toHaveTextContent(/server uses its PostgreSQL/);
   });
 
-  it("starts, pauses, finishes, and replays a normal-motion example", async () => {
+  it("pauses and then loops through both dependency sequences in order", async () => {
     const user = userEvent.setup();
     vi.stubGlobal("matchMedia", () => ({
       matches: false,
@@ -176,9 +175,9 @@ describe("illustrative flow controls", () => {
     expect(plot).not.toHaveAttribute("data-playing");
     act(() => observe(1));
     await waitFor(() => expect(plot).toHaveAttribute("data-playing"));
-    await user.click(screen.getByRole("button", { name: "Pause" }));
+    await user.click(screen.getByRole("button", { name: "Pause animation" }));
     expect(plot).not.toHaveAttribute("data-playing");
-    await user.click(screen.getByRole("button", { name: "Play" }));
+    await user.click(screen.getByRole("button", { name: "Resume animation" }));
     expect(plot).toHaveAttribute("data-playing");
 
     function finishMarker() {
@@ -188,17 +187,17 @@ describe("illustrative flow controls", () => {
       // JSDOM exposes the prefixed style property, but omits AnimationEvent.
       fireEvent(marker, new Event("webkitAnimationEnd", { bubbles: true }));
     }
-    finishMarker();
-    expect(container.querySelector(".flow-step")).toHaveTextContent(
-      /worker uses the same database/,
-    );
-    finishMarker();
-    expect(container.querySelector(".diagram-trace")).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Play" }));
-    expect(container.querySelector(".flow-step")).toHaveTextContent(
-      /server uses its PostgreSQL/,
-    );
-    await user.click(screen.getByRole("button", { name: "Replay" }));
+    for (const explanation of [
+      /Step 2 of 2.*worker uses the same database/,
+      /Step 1 of 2.*Guacamole uses guacd/,
+      /Step 2 of 2.*uses its own PostgreSQL/,
+      /Step 1 of 2.*server uses its PostgreSQL/,
+    ]) {
+      finishMarker();
+      expect(
+        container.querySelector(".flow-step:not([aria-hidden])"),
+      ).toHaveTextContent(explanation);
+    }
     act(() => observe(0));
     expect(plot).not.toHaveAttribute("data-playing");
   });

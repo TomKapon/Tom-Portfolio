@@ -8,7 +8,7 @@ async function revealPlot(viewer: Locator) {
   const plot = viewer.getByRole("region", { name: /^Current flow step:/ });
   // Start the viewport test after the client flow controls and fonts are ready.
   await expect(
-    viewer.getByRole("button", { name: "Replay", exact: true }),
+    viewer.getByRole("button", { name: "Pause animation", exact: true }),
   ).toBeVisible();
   await plot.evaluate(async (element) => {
     await document.fonts.ready;
@@ -63,6 +63,21 @@ function pausedProgress(plot: Locator) {
     });
 }
 
+function currentCaption(plot: Locator) {
+  return plot.locator(".flow-step:not([aria-hidden])");
+}
+
+async function finishStep(plot: Locator) {
+  await plot
+    .locator(".diagram-trace")
+    .first()
+    .evaluate(async (trace) => {
+      const animation = trace.getAnimations()[0];
+      await animation.ready;
+      animation.finish();
+    });
+}
+
 test("shows timed flow while stationary on each homepage diagram", async ({
   page,
 }) => {
@@ -108,7 +123,7 @@ test("plays timed flows in every lab view and the CI case study", async ({
   await expect.poll(() => progress(plot)).toBeGreaterThan(initial + 100);
 });
 
-test("pauses, replays, respects visibility, and animates inside the expanded dialog", async ({
+test("pauses, resumes, respects visibility, and animates inside the expanded dialog", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -116,7 +131,9 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   const viewer = page.locator('[data-diagram="Home network"]');
   const plot = await revealPlot(viewer);
   await expect.poll(() => progress(plot)).toBeGreaterThan(250);
-  await viewer.getByRole("button", { name: "Pause", exact: true }).click();
+  await viewer
+    .getByRole("button", { name: "Pause animation", exact: true })
+    .click();
   await expect(plot).not.toHaveAttribute("data-playing", "");
   await expect
     .poll(() =>
@@ -127,11 +144,13 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
     )
     .toBe("paused");
   const frozen = await pausedProgress(plot);
+  const caption = await currentCaption(plot).textContent();
   await page.waitForTimeout(175);
   expect(await progress(plot)).toBeCloseTo(frozen, 0);
-  await viewer.getByRole("button", { name: "Replay", exact: true }).click();
-  await expect.poll(() => progress(plot)).toBeLessThan(frozen);
-  await expect.poll(() => progress(plot)).toBeGreaterThan(200);
+  await expect(currentCaption(plot)).toHaveText(caption!);
+  await viewer.getByRole("button", { name: "Resume animation" }).click();
+  await expect.poll(() => progress(plot)).toBeGreaterThan(frozen + 100);
+  await expect(currentCaption(plot)).toHaveText(caption!);
   const scrollAt = await page.evaluate(() => window.scrollY);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(plot).not.toHaveAttribute("data-playing", "");
@@ -160,7 +179,8 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   const expanded = await revealPlot(dialog);
   const before = await progress(expanded);
   await expect.poll(() => progress(expanded)).toBeGreaterThan(before + 100);
-  await expect(dialog.locator(".flow-step")).toContainText("Step 2 of 3");
+  await finishStep(expanded);
+  await expect(currentCaption(expanded)).toContainText("Step 2 of 3");
   const ids = await page
     .locator("svg [id]")
     .evaluateAll((nodes) => nodes.map((node) => node.id));
@@ -171,40 +191,52 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   ).toBeFocused();
 });
 
-test("keeps mobile playback visible after real control clicks without scrolling between steps", async ({
+test("cycles complete sequences and keeps the mobile captions, paths, and layout in sync", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(pipeline);
+  const delivery = page.locator('[data-diagram="Portfolio delivery pipeline"]');
+  const plot = await revealPlot(delivery);
+  const initialHeight = (await plot.boundingBox())!.height;
+  const scroll = await page.evaluate(() => scrollY);
+  await expect(delivery.getByRole("button", { name: /animation/ })).toHaveCount(
+    1,
+  );
+  await expect(currentCaption(plot)).toContainText("Step 1 of 3.");
+  await finishStep(plot);
+  await expect(currentCaption(plot)).toContainText(
+    "Step 2 of 3. Quality, tests and build",
+  );
+  await expect(plot.locator('[data-node-id="install"]')).toHaveCount(1);
+  await finishStep(plot);
+  await expect(currentCaption(plot)).toContainText(
+    "Step 3 of 3. The Validation gate waits",
+  );
+  await expect(plot.locator('[data-node-id="validation"]')).toHaveCount(1);
+  await expectPathInViewport(plot);
+  expect((await plot.boundingBox())!.height).toBe(initialHeight);
+  await finishStep(plot);
+  await expect(currentCaption(plot)).toContainText("Step 1 of 3.");
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
+
   await page.goto(lab);
-
-  for (const title of ["Proxmox topology", "Service publishing"]) {
-    const viewer = page.locator(`[data-diagram="${title}"]`);
-    const plot = viewer.getByRole("region", {
-      name: `Current flow step: ${title}`,
-      exact: true,
-    });
-    const replay = viewer.getByRole("button", { name: "Replay", exact: true });
-    await replay.click();
-    await expect(replay).toBeInViewport({ ratio: 1 });
-    await expectPathInViewport(plot);
-    await expect(plot).toHaveAttribute("data-playing", "");
-    const scroll = await page.evaluate(() => window.scrollY);
-    const initial = await progress(plot);
-    await expect.poll(() => progress(plot)).toBeGreaterThan(initial + 100);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
-
-    if (title === "Proxmox topology") {
-      await expect(viewer.locator(".flow-step")).toContainText("Step 2 of");
-      await expectPathInViewport(plot);
-      await expect(replay).toBeInViewport({ ratio: 1 });
-      expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
-      await viewer.getByRole("button", { name: "Pause", exact: true }).click();
-      await expect(plot).not.toHaveAttribute("data-playing", "");
-      const frozen = await pausedProgress(plot);
-      await page.waitForTimeout(175);
-      expect(await progress(plot)).toBeCloseTo(frozen, 0);
-    }
+  const services = page.locator('[data-diagram="Services by machine"]');
+  const dependencies = await revealPlot(services);
+  const sequence = [
+    ["Step 1 of 2. The Authentik server", "auth-server"],
+    ["Step 2 of 2. The Authentik worker", "auth-worker"],
+    ["Step 1 of 2. Guacamole uses guacd", "guacd"],
+    ["Step 2 of 2. Guacamole also uses", "guacamole-db"],
+    ["Step 1 of 2. The Authentik server", "auth-server"],
+  ];
+  for (const [index, [description, node]] of sequence.entries()) {
+    if (index) await finishStep(dependencies);
+    await expect(currentCaption(dependencies)).toContainText(description);
+    await expect(dependencies.locator(`[data-node-id="${node}"]`)).toHaveCount(
+      1,
+    );
   }
 });
 
@@ -232,7 +264,7 @@ test("does not consume a mobile flow while only the tall topology is in view", a
   const initial = await progress(playback);
   await page.waitForTimeout(2400);
   expect(await progress(playback)).toBeCloseTo(initial, 0);
-  await expect(viewer.locator(".flow-step")).toContainText("Step 1 of");
+  await expect(currentCaption(playback)).toContainText("Step 1 of");
 });
 
 test("locates a far-down mobile guest and focuses its visible topology node", async ({
@@ -258,7 +290,7 @@ test("locates a far-down mobile guest and focuses its visible topology node", as
 });
 
 for (const width of [390, 1024, 1440]) {
-  test(`makes the inventory and manual flow visible with reduced motion at ${width}px`, async ({
+  test(`makes the inventory and full transcript visible with reduced motion at ${width}px`, async ({
     page,
   }) => {
     test.skip(
@@ -286,12 +318,14 @@ for (const width of [390, 1024, 1440]) {
       "vtnet2 · vmbr2DMZ",
     );
     const services = page.locator('[data-diagram="Services by machine"]');
-    await services
-      .getByLabel("Illustrative flow")
-      .selectOption({ label: "Guacamole dependencies" });
-    await expect(services.locator(".flow-step")).toContainText("guacd");
-    await services.getByRole("button", { name: "Next step" }).click();
-    await expect(services.locator(".flow-step")).toContainText("PostgreSQL");
+    await expect(
+      services.getByRole("button", { name: /animation/ }),
+    ).toHaveCount(0);
+    const transcript = services.locator(".flow-transcript");
+    await transcript.getByText("Read all steps").click();
+    await expect(transcript).toContainText("Guacamole uses guacd");
+    await expect(transcript).toContainText("uses its own PostgreSQL");
+    await expect(transcript.getByRole("listitem")).toHaveCount(4);
     await expect(page.locator(".diagram-trace")).toHaveCount(0);
     await page
       .locator("#inventory-vm-101")

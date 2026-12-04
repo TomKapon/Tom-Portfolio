@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Expand, RotateCcw, X } from "lucide-react";
+import { Expand, Pause, Play, RotateCcw, X } from "lucide-react";
 import { DiagramPlot } from "./diagram-plot";
 import { focusFlowViews } from "./flow-focus";
 import type { Diagram, DiagramLayout } from "./model";
@@ -21,11 +21,8 @@ export function DiagramControls({
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [flowIndex, setFlowIndex] = useState(0);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [cycle, setCycle] = useState(0);
+  const [cursor, setCursor] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [complete, setComplete] = useState(false);
   const [onScreen, setOnScreen] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(false);
   const [reduced, setReduced] = useState(true);
@@ -33,16 +30,28 @@ export function DiagramControls({
   const expandedPlot = useRef<HTMLDivElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const expandedFlow = useRef<HTMLDivElement>(null);
-  const playerRef = useRef<HTMLDivElement>(null);
-  const expandedPlayer = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
   const dialogTitle = useId();
   const focusId = useId();
-  const flow = diagram.flows?.[flowIndex];
-  const step = flow?.steps[stepIndex];
+  const flows = diagram.flows;
   const flowViews = useMemo(() => focusFlowViews(diagram), [diagram]);
-  const focus = flowViews[flowIndex]?.[stepIndex];
+  const playlist = useMemo(
+    () =>
+      flows?.flatMap((flow, flowIndex) =>
+        flow.steps.map((step, index) => ({
+          label: flow.label,
+          step,
+          number: index + 1,
+          total: flow.steps.length,
+          focus: flowViews[flowIndex]?.[index],
+        })),
+      ) ?? [],
+    [flows, flowViews],
+  );
+  const currentIndex = cursor % (playlist.length || 1);
+  const current = playlist[currentIndex];
+  const step = current?.step;
 
   useEffect(() => {
     if (!diagram.flows?.length) return;
@@ -168,42 +177,11 @@ export function DiagramControls({
     expandButton.current?.focus();
   }
 
-  function revealPlayer() {
-    requestAnimationFrame(() => {
-      const player = expanded ? expandedPlayer.current : playerRef.current;
-      player?.scrollIntoView?.({ block: "nearest", behavior: "instant" });
-    });
-  }
-
-  function restart(nextFlow: number) {
-    setFlowIndex(nextFlow);
-    setStepIndex(0);
-    setCycle((value) => value + 1);
-    setPaused(false);
-    setComplete(false);
-    revealPlayer();
-  }
-
-  function manualStep(index: number) {
-    setStepIndex(index);
-    setCycle((value) => value + 1);
-    setPaused(true);
-    setComplete(false);
-    revealPlayer();
-  }
-
-  function finishStep() {
-    if (!flow) return;
-    if (stepIndex + 1 === flow.steps.length) setComplete(true);
-    else setStepIndex(stepIndex + 1);
-  }
-
   const entity = selected ? diagram.entities[selected] : undefined;
   const connections = diagram.edges.filter(
     ({ from, to }) => from === selected || to === selected,
   );
-  const play =
-    !!flow && !reduced && !paused && !complete && documentVisible && onScreen;
+  const play = !!current && !reduced && !paused && documentVisible && onScreen;
 
   function renderPlot(composition: DiagramLayout) {
     return (
@@ -250,103 +228,70 @@ export function DiagramControls({
     );
   }
 
-  function playbackControls(inDialog: boolean) {
-    if (!flow || !step || !focus) return null;
-    const id = `${focusId}-flow-${inDialog ? "expanded" : "inline"}`;
+  function renderPlayer(inDialog: boolean) {
+    if (!current?.focus) return null;
     const active = expanded === inDialog;
+    const PlaybackIcon = paused ? Play : Pause;
+    const multipleFlows = (flows?.length ?? 0) > 1;
     return (
       <div className="flow-player">
         <div
           className="flow-player-main"
-          ref={inDialog ? expandedPlayer : playerRef}
+          role="region"
+          aria-label={`Current flow step: ${diagram.title}`}
+          ref={inDialog ? expandedFlow : flowRef}
+          data-playing={active && play ? "" : undefined}
         >
-          <div
-            className="flow-stage"
-            ref={inDialog ? expandedFlow : flowRef}
-            role="region"
-            aria-label={`Current flow step: ${diagram.title}`}
-            data-playing={active && play ? "" : undefined}
-          >
-            <p className="flow-stage-title">Current flow step</p>
+          <div className="flow-stage">
             <DiagramPlot
-              diagram={focus.diagram}
-              layout={focus.layout}
+              diagram={current.focus.diagram}
+              layout={current.focus.layout}
               step={step}
-              marker={active && !reduced && !complete}
-              playbackKey={`${flowIndex}-${stepIndex}-${cycle}`}
-              onStepEnd={finishStep}
+              marker={active && !reduced}
+              playbackKey={String(cursor)}
+              onStepEnd={() => setCursor((position) => position + 1)}
             />
           </div>
-          <div className="flow-controls">
-            <label htmlFor={id}>Illustrative flow</label>
-            <select
-              id={id}
-              value={flowIndex}
-              onChange={(event) => restart(Number(event.target.value))}
-            >
-              {diagram.flows?.map(({ label }, index) => (
-                <option value={index} key={label}>
-                  {label}
-                </option>
+          <div className="flow-caption">
+            <div className="flow-captions">
+              {playlist.map(({ label, step, number, total }, index) => (
+                <p
+                  className="flow-step"
+                  aria-hidden={index !== currentIndex || undefined}
+                  key={index}
+                >
+                  {multipleFlows && <span className="flow-name">{label}</span>}
+                  <strong>
+                    Step {number} of {total}.
+                  </strong>{" "}
+                  {step.text}
+                </p>
               ))}
-            </select>
-            <div className="flow-buttons">
-              {!reduced && (
-                <>
-                  <button
-                    className="diagram-button"
-                    type="button"
-                    onClick={() => {
-                      if (complete) restart(flowIndex);
-                      else {
-                        setPaused(!paused);
-                        if (paused) revealPlayer();
-                      }
-                    }}
-                  >
-                    {paused || complete ? "Play" : "Pause"}
-                  </button>
-                  <button
-                    className="diagram-button"
-                    type="button"
-                    onClick={() => restart(flowIndex)}
-                  >
-                    Replay
-                  </button>
-                </>
-              )}
-              <button
-                className="diagram-button"
-                type="button"
-                disabled={stepIndex === 0}
-                onClick={() => manualStep(stepIndex - 1)}
-              >
-                Previous step
-              </button>
-              <button
-                className="diagram-button"
-                type="button"
-                disabled={stepIndex + 1 === flow.steps.length}
-                onClick={() => manualStep(stepIndex + 1)}
-              >
-                Next step
-              </button>
             </div>
-            <p className="flow-step">
-              <strong>
-                Step {stepIndex + 1} of {flow.steps.length}.
-              </strong>{" "}
-              {step.text}
-            </p>
+            {active && !reduced && (
+              <button
+                className="diagram-button flow-toggle"
+                type="button"
+                aria-label={paused ? "Resume animation" : "Pause animation"}
+                onClick={() => setPaused((value) => !value)}
+              >
+                <PlaybackIcon size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         <details className="flow-transcript">
           <summary>Read all steps</summary>
-          <ol>
-            {flow.steps.map(({ text }) => (
-              <li key={text}>{text}</li>
-            ))}
-          </ol>
+          {flows?.map((flow) => (
+            <div key={flow.label}>
+              {multipleFlows && <p className="flow-name">{flow.label}</p>}
+              <ol>
+                {flow.steps.map(({ text }) => (
+                  <li key={text}>{text}</li>
+                ))}
+              </ol>
+            </div>
+          ))}
         </details>
       </div>
     );
@@ -431,7 +376,7 @@ export function DiagramControls({
           </select>
         </div>
       )}
-      {playbackControls(false)}
+      {renderPlayer(false)}
       {renderCanvas(false)}
       {selection}
       <dialog
@@ -455,7 +400,7 @@ export function DiagramControls({
                 </button>
               </div>
             </div>
-            {playbackControls(true)}
+            {renderPlayer(true)}
             {renderCanvas(true)}
             {selection}
           </>

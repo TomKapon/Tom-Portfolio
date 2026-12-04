@@ -119,7 +119,7 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   await expect(
     page
       .locator('[data-diagram="Homelab logical map"]')
-      .getByText("Illustrative flow"),
+      .getByText("Read all steps"),
   ).toBeVisible();
   await primary.getByRole("link", { name: "Work" }).click();
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
