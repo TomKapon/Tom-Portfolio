@@ -10,16 +10,26 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Tom Kapon" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Explore the homelab" }),
-  ).toBeVisible();
+  const action = page.getByRole("link", { name: "Explore my work" });
+  await expect(action).toHaveAttribute("href", "#work");
   const portrait = page.locator(".portrait-image");
+  await expect(portrait).toHaveAttribute("alt", "Tom Kapon");
   await expect(portrait).toHaveJSProperty("complete", true);
   expect(
     await portrait.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(0);
-  await page.getByRole("link", { name: "Explore the homelab" }).click();
-  await expect(page).toHaveURL(/infrastructure-security-homelab$/);
+  await action.click();
+  await expect(page).toHaveURL(/#work$/);
+  await expect(
+    page.getByRole("heading", { name: "Selected work" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Read the DNS account" }).click();
+  await expect(page).toHaveURL(
+    /infrastructure-security-homelab#dns-troubleshooting$/,
+  );
+  await expect(page.locator("#dns-troubleshooting")).toContainText(
+    "After the correction",
+  );
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -31,12 +41,17 @@ test("renders the portfolio and navigates to verified work and background", asyn
     .getByRole("link", { name: "About" })
     .click();
   await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Source" })
-    .click();
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  await expect(primary.getByRole("link", { name: "Homelab" })).toHaveAttribute(
+    "href",
+    "/projects/infrastructure-security-homelab",
+  );
+  await expect(primary.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/TomKapon",
+  );
   await expect(
-    page.locator("footer").getByRole("link", { name: "View the repository" }),
+    page.locator("footer").getByRole("link", { name: "Portfolio source" }),
   ).toHaveAttribute("href", "https://github.com/TomKapon/Tom-Portfolio");
   expect(pageErrors).toEqual([]);
 });
@@ -64,7 +79,7 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   await expect(node).toHaveAttribute("aria-pressed", "false");
   const expand = page
     .locator("#topology")
-    .getByRole("button", { name: "Expand", exact: true });
+    .getByRole("button", { name: "Expand diagram", exact: true });
   await expand.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
@@ -110,6 +125,47 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
 });
 
+test("keeps the mobile introduction and primary action before the portrait", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const hero = page.getByRole("region", { name: "Tom Kapon" });
+  for (const part of [
+    hero.getByRole("heading", { name: "Tom Kapon" }),
+    hero.locator(".hero-headline"),
+    hero.locator(".hero-description"),
+    hero.getByRole("link", { name: "Explore my work" }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  const action = await hero
+    .getByRole("link", { name: "Explore my work" })
+    .boundingBox();
+  const portrait = await hero
+    .getByRole("img", { name: "Tom Kapon" })
+    .boundingBox();
+  expect(action!.height).toBeGreaterThanOrEqual(44);
+  expect(portrait!.y).toBeGreaterThan(action!.y + action!.height);
+  for (const width of [320, 768, 805, 860, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await expect(
+    hero.getByRole("link", { name: "Explore my work" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
 test("keeps the homelab diagrams readable and selectable on mobile", async ({
   page,
 }) => {
@@ -151,6 +207,21 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
   });
   await production.click();
   await expect(production).toHaveAttribute("aria-pressed", "true");
+  const unrelated = topology.getByRole("button", { name: /^RHEL staging/i });
+  await expect(unrelated).toHaveAttribute("data-dimmed", "true");
+  await expect(unrelated).toHaveCSS("opacity", "1");
+  await expect(unrelated.locator(".diagram-label")).toHaveCSS(
+    "fill",
+    "rgb(241, 244, 246)",
+  );
+  await unrelated.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(unrelated).toBeFocused();
+  await expect(unrelated.locator("rect").first()).toHaveCSS(
+    "stroke",
+    "rgb(255, 241, 218)",
+  );
+
   await expect(
     topology.locator(".diagram-edge-label:visible").first(),
   ).toBeVisible();

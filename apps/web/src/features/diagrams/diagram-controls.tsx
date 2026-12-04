@@ -237,6 +237,9 @@ export function DiagramControls({
                   : "small"
             }
           >
+            <p className="diagram-pan-hint">
+              Scroll sideways to see the full diagram.
+            </p>
             <div className="diagram-desktop">{renderPlot(layout)}</div>
             <div className="diagram-mobile">{renderPlot(mobile)}</div>
           </div>
@@ -406,7 +409,7 @@ export function DiagramControls({
             ref={expandButton}
             onClick={openDialog}
           >
-            <Expand size={15} aria-hidden="true" /> Expand
+            <Expand size={15} aria-hidden="true" /> Expand diagram
           </button>
         </div>
       </div>

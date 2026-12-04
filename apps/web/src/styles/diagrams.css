@@ -1,8 +1,9 @@
 /* A diagram responds to its own column, not just the browser viewport. */
 .diagram-figure {
   container-type: inline-size;
+  overflow-wrap: anywhere;
   border-color: #415465;
-  border-radius: 10px;
+  border-radius: 8px;
   background:
     radial-gradient(ellipse at 20% 0%, #1e3544, transparent 62%), #101a23;
 }
@@ -102,22 +103,32 @@
 .diagram-edge-label[data-relation="historical"] text {
   fill: #d6c6ea;
 }
-.diagram-edge-label[data-dimmed] {
-  opacity: 0.45;
+.diagram-edge-label[data-dimmed] rect {
+  fill: #19232c;
 }
-.diagram-node[data-dimmed],
+.diagram-node[data-dimmed] > rect:first-child {
+  fill: #1b252e;
+  stroke: #677d90;
+}
 .diagram-connection[data-dimmed] {
-  opacity: 0.36;
+  opacity: 0.62;
 }
-.diagram-node[role="button"] {
-  transition: opacity 150ms ease;
+.diagram-node[role="button"] > rect:first-child {
+  transition:
+    fill 150ms ease,
+    stroke 150ms ease;
+}
+.diagram-node[role="button"]:hover:not(:focus-visible):not([data-selected])
+  > rect:first-child {
+  stroke: var(--accent);
 }
 .diagram-node:focus-visible > rect:first-child,
 .diagram-node[data-selected] > rect:first-child {
   stroke: #fff1da;
   stroke-width: 2.5;
 }
-.diagram-node[data-adjacent] > rect:first-child {
+.diagram-node[data-adjacent]:not(:focus-visible):not([data-selected])
+  > rect:first-child {
   stroke: #d4e5ed;
 }
 .diagram-node[data-selected] .diagram-icon-frame {
@@ -190,7 +201,16 @@
   background: #14212c;
 }
 .diagram-toolbar {
-  font-size: 0.95rem;
+  font-size: 0.88rem;
+}
+.diagram-toolbar > div {
+  flex-wrap: wrap;
+}
+.diagram-toolbar .diagram-button {
+  min-width: 44px;
+}
+.diagram-scroll:focus-visible {
+  outline-offset: -3px;
 }
 .diagram-selection {
   min-height: 96px;
@@ -232,7 +252,7 @@
   min-height: 44px;
   flex: 1;
   max-width: 23rem;
-  min-width: 13rem;
+  min-width: 0;
   color: #e6edf2;
   background: #1e303d;
   border: 1px solid #698194;
@@ -258,9 +278,23 @@
 .diagram-dialog .diagram-responsive {
   container-type: inline-size;
 }
-@container (min-width: 741px) and (max-width: 1020px) {
+.diagram-pan-hint {
+  display: none;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+@container (min-width: 741px) and (max-width: 999px) {
   .diagram-responsive[data-wide="large"] > .diagram-desktop .diagram-svg {
     min-width: 1000px;
+  }
+  .diagram-responsive[data-wide="large"] > .diagram-pan-hint {
+    display: block;
+  }
+}
+@container (max-width: 307px) {
+  .diagram-responsive > .diagram-pan-hint {
+    display: block;
   }
 }
 @container (max-width: 740px) {
@@ -272,6 +306,9 @@
     max-width: 440px;
     margin-inline: auto;
   }
+  .diagram-responsive > .diagram-mobile .diagram-svg {
+    min-width: 308px;
+  }
   .diagram-caption {
     padding: 0.85rem 1rem;
   }
@@ -280,9 +317,6 @@
   .diagram-trace {
     display: none;
     animation: none !important;
-  }
-  .diagram-node {
-    transition: none;
   }
 }
 
@@ -341,6 +375,7 @@
 .flow-controls select {
   min-height: 44px;
   max-width: 100%;
+  min-width: 0;
   border: 1px solid #698194;
   border-radius: 5px;
   color: #e6edf2;
@@ -382,6 +417,7 @@
   align-items: start;
 }
 .inventory-card {
+  overflow-wrap: anywhere;
   background: #14212c;
   border: 1px solid #405463;
   border-radius: 5px;
@@ -430,5 +466,22 @@
 @media (max-width: 680px) {
   .inventory-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 420px) {
+  .flow-stage-title,
+  .flow-controls,
+  .flow-transcript {
+    padding-inline: 0.75rem;
+  }
+  .flow-controls label {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 500px) {
+  .diagram-focus > label {
+    flex-basis: 100%;
   }
 }

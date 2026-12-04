@@ -46,6 +46,17 @@ function progress(plot: Locator) {
     );
 }
 
+function pausedProgress(plot: Locator) {
+  return plot
+    .locator(".diagram-trace")
+    .first()
+    .evaluate(async (marker) => {
+      const animation = marker.getAnimations()[0];
+      await animation.ready;
+      return Number(animation.currentTime);
+    });
+}
+
 test("shows timed flow while stationary on each homepage diagram", async ({
   page,
 }) => {
@@ -109,7 +120,7 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
         .evaluate((element) => element.getAnimations()[0].playState),
     )
     .toBe("paused");
-  const frozen = await progress(plot);
+  const frozen = await pausedProgress(plot);
   await page.waitForTimeout(175);
   expect(await progress(plot)).toBeCloseTo(frozen, 0);
   await viewer.getByRole("button", { name: "Replay", exact: true }).click();
@@ -136,7 +147,9 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect(plot).toHaveAttribute("data-playing", "");
-  await viewer.getByRole("button", { name: "Expand", exact: true }).click();
+  await viewer
+    .getByRole("button", { name: "Expand diagram", exact: true })
+    .click();
   const dialog = page.getByRole("dialog");
   const expanded = await revealPlot(dialog);
   const before = await progress(expanded);
@@ -148,7 +161,7 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   expect(new Set(ids).size).toBe(ids.length);
   await page.keyboard.press("Escape");
   await expect(
-    viewer.getByRole("button", { name: "Expand", exact: true }),
+    viewer.getByRole("button", { name: "Expand diagram", exact: true }),
   ).toBeFocused();
 });
 
@@ -182,7 +195,7 @@ test("keeps mobile playback visible after real control clicks without scrolling 
       expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
       await viewer.getByRole("button", { name: "Pause", exact: true }).click();
       await expect(plot).not.toHaveAttribute("data-playing", "");
-      const frozen = await progress(plot);
+      const frozen = await pausedProgress(plot);
       await page.waitForTimeout(175);
       expect(await progress(plot)).toBeCloseTo(frozen, 0);
     }

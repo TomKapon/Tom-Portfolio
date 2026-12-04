@@ -93,7 +93,7 @@ describe("interactive topology", () => {
         nativeDialog.dispatchEvent(new Event("close"));
       },
     });
-    await user.click(screen.getByRole("button", { name: "Expand" }));
+    await user.click(screen.getByRole("button", { name: "Expand diagram" }));
     const dialog = screen.getByRole("dialog");
     expect(
       within(dialog).getByRole("button", {

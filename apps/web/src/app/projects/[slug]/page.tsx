@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { categoryLabels, findProject, projects } from "@portfolio/content";
+import { categoryLabels, findProject } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
 import { dnsAccount } from "../../../content/portfolio-copy";
 import { snapshotNote, uncertainties } from "../../../content/homelab";
@@ -16,7 +16,7 @@ import {
   servicesNarrow,
   serviceView,
 } from "../../../features/diagrams/lab-views";
-import { caseStudies } from "../../../content/case-studies";
+import { caseStudies, reviewedEvidence } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import {
   auditedOn,
@@ -56,7 +56,9 @@ export default async function CaseStudyPage({ params }: Props) {
   const caseStudy = caseStudies[project.slug];
   const homelab = project.category === "infrastructure";
   const delivery = project.category === "software";
-  const nextProject = homelab ? projects[1] : projects[0];
+  const nextProject = findProject(
+    homelab ? "portfolio-ci-cd-testing" : "infrastructure-security-homelab",
+  )!;
 
   return (
     <article className="shell interior">
@@ -71,8 +73,8 @@ export default async function CaseStudyPage({ params }: Props) {
           <Tags technologies={project.technologies} />
         </div>
         {homelab && (
-          <aside className="audit-panel" aria-label="Audit snapshot">
-            <p className="eyebrow">Audit snapshot</p>
+          <aside className="audit-panel" aria-label="Inventory snapshot">
+            <p className="eyebrow">Inventory snapshot</p>
             <p>{auditedOn}</p>
             <Metrics />
           </aside>
@@ -80,8 +82,12 @@ export default async function CaseStudyPage({ params }: Props) {
       </header>
       {homelab && (
         <section className="case-overview" id="dns-troubleshooting">
-          <h2>Checking a DNS fix.</h2>
-          <p>{dnsAccount}</p>
+          <h2>Tracing a DNS timeout</h2>
+          <div>
+            {dnsAccount.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
         </section>
       )}
       <section className="case-overview">
@@ -98,10 +104,10 @@ export default async function CaseStudyPage({ params }: Props) {
       {homelab && (
         <>
           <nav className="diagram-jumps" aria-label="Homelab views">
-            <a href="#home-network">Home network</a>
-            <a href="#topology">Proxmox topology</a>
-            <a href="#services">Services by machine</a>
-            <a href="#publishing">Publishing and observability</a>
+            <TextLink href="#home-network">Home network</TextLink>
+            <TextLink href="#topology">Proxmox topology</TextLink>
+            <TextLink href="#services">Services by machine</TextLink>
+            <TextLink href="#publishing">Publishing and observability</TextLink>
           </nav>
           <section
             className="case-diagram"
@@ -129,7 +135,7 @@ export default async function CaseStudyPage({ params }: Props) {
               mobile={detailedNarrow}
               interactive
               inventoryLinks
-              note={`Inventory / ${auditedOn}`}
+              note={`Inventory snapshot · ${auditedOn}`}
             />
           </section>
           <section
@@ -200,46 +206,42 @@ export default async function CaseStudyPage({ params }: Props) {
               );
             })}
           </dl>
-          <ul className="evidence-links">
-            <li>
-              <TextLink
-                href={`${profile.repository}/blob/development/.github/workflows/ci.yml`}
-              >
-                Validation workflow
-              </TextLink>
-            </li>
-            <li>
-              <TextLink
-                href={`${profile.repository}/blob/development/.github/workflows/browser.yml`}
-              >
-                Browser and runtime workflow
-              </TextLink>
-            </li>
-            <li>
-              <TextLink
-                href={`${profile.repository}/blob/development/.github/workflows/security.yml`}
-              >
-                Security workflow
-              </TextLink>
-            </li>
-            <li>
-              <TextLink
-                href={`${profile.repository}/blob/development/.github/workflows/preview.yml`}
-              >
-                Preview workflow
-              </TextLink>
-            </li>
-            <li>
-              <TextLink href={`${profile.repository}/actions/runs/47317915273`}>
-                Completed pull request checks
-              </TextLink>
-            </li>
-            <li>
-              <TextLink href={profile.repository}>
-                Portfolio repository
-              </TextLink>
-            </li>
-          </ul>
+          <div className="case-evidence">
+            <h3>Workflow evidence</h3>
+            <p>
+              These runs checked revision{" "}
+              <code>{reviewedEvidence.revision.slice(0, 7)}</code> on{" "}
+              {reviewedEvidence.date} in draft PR #5. They cover that reviewed
+              revision and its test scenarios.
+            </p>
+            <ul className="evidence-links">
+              {(
+                [
+                  ["Validation run", reviewedEvidence.validation],
+                  ["Browser and runtime run", reviewedEvidence.browser],
+                  ["Security checks run", reviewedEvidence.security],
+                  ["CodeQL run", reviewedEvidence.codeql],
+                  ["Dependency review run", reviewedEvidence.dependencyReview],
+                ] as const
+              ).map(([label, run]) => (
+                <li key={run}>
+                  <TextLink href={`${profile.repository}/actions/runs/${run}`}>
+                    {label}
+                  </TextLink>
+                </li>
+              ))}
+              <li>
+                <TextLink
+                  href={`${profile.repository}/tree/${reviewedEvidence.revision}/.github/workflows`}
+                >
+                  Workflow files at the reviewed revision
+                </TextLink>
+              </li>
+              <li>
+                <TextLink href={profile.repository}>Portfolio source</TextLink>
+              </li>
+            </ul>
+          </div>
         </section>
       )}
       <div className="case-narrative">

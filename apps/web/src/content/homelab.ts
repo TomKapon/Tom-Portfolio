@@ -1,6 +1,6 @@
 export const auditedOn = "3 December 2026";
 export const snapshotNote =
-  "Inventory recorded on 3 December 2026. Animation illustrates selected paths; it is not live traffic.";
+  "Inventory snapshot from 3 December 2026. Animation illustrates selected paths; it is not live traffic.";
 
 export const bridges = {
   vmbr0: {

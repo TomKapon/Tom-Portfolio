@@ -38,7 +38,7 @@ test("keeps the mobile expanded diagram accessible after selection", async ({
   await page.goto("/projects/infrastructure-security-homelab");
   await page
     .locator("#topology")
-    .getByRole("button", { name: "Expand", exact: true })
+    .getByRole("button", { name: "Expand diagram", exact: true })
     .click();
   await page
     .getByRole("dialog")
