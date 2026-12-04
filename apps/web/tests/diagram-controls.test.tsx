@@ -143,14 +143,19 @@ describe("illustrative flow controls", () => {
       addEventListener() {},
       removeEventListener() {},
     }));
-    let observe: (value: boolean) => void = () => {};
+    let observe: (ratio: number) => void = () => {};
     vi.stubGlobal(
       "IntersectionObserver",
       class {
         constructor(
-          callback: (entries: { isIntersecting: boolean }[]) => void,
+          callback: (
+            entries: { isIntersecting: boolean; intersectionRatio: number }[],
+          ) => void,
         ) {
-          observe = (isIntersecting) => callback([{ isIntersecting }]);
+          observe = (intersectionRatio) =>
+            callback([
+              { isIntersecting: intersectionRatio > 0, intersectionRatio },
+            ]);
         }
         observe() {}
         disconnect() {}
@@ -164,9 +169,12 @@ describe("illustrative flow controls", () => {
       />,
     );
     const plot = screen.getByRole("region", {
-      name: "Scrollable Services by machine",
+      name: "Current flow step: Services by machine",
     });
-    act(() => observe(true));
+    act(() => observe(0.2));
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    expect(plot).not.toHaveAttribute("data-playing");
+    act(() => observe(1));
     await waitFor(() => expect(plot).toHaveAttribute("data-playing"));
     await user.click(screen.getByRole("button", { name: "Pause" }));
     expect(plot).not.toHaveAttribute("data-playing");
@@ -191,7 +199,7 @@ describe("illustrative flow controls", () => {
       /server uses its PostgreSQL/,
     );
     await user.click(screen.getByRole("button", { name: "Replay" }));
-    act(() => observe(false));
+    act(() => observe(0));
     expect(plot).not.toHaveAttribute("data-playing");
   });
 
@@ -211,13 +219,21 @@ describe("illustrative flow controls", () => {
     expect(
       screen.getByRole("link", { name: "View machine services" }),
     ).toHaveAttribute("href", "#inventory-vm-101");
-    const select = container.querySelector("select");
-    if (!select) throw new Error("Expected a component selector.");
-    select.scrollIntoView = vi.fn();
+    const select = screen.getByLabelText("Find a component");
+    const node = container.querySelector(
+      '.diagram-scroll [data-node-id="deployment"]',
+    );
+    if (!(node instanceof SVGElement))
+      throw new Error("Expected a guest node.");
+    vi.spyOn(node, "getClientRects").mockReturnValue([
+      new DOMRect(10, 10, 200, 100),
+    ] as unknown as DOMRectList);
+    node.scrollIntoView = vi.fn();
     window.history.replaceState(null, "", "#topology-vm-102");
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect(select).toHaveValue("deployment");
-    expect(select).toHaveFocus();
+    expect(node).toHaveFocus();
+    expect(node.scrollIntoView).toHaveBeenCalled();
     window.history.replaceState(null, "", "/");
   });
 });

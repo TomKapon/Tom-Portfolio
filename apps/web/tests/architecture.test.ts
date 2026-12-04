@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  focusFlowStep,
+  focusFlowViews,
+} from "../src/features/diagrams/flow-focus";
+import {
   connectionPath,
   connectedIds,
   textLines,
@@ -190,3 +194,71 @@ it.each(compositions.map(([diagram]) => diagram))(
     }
   },
 );
+
+describe("focused playback layouts", () => {
+  it("preserves an edge's evidence status when the flow reverses its direction", () => {
+    const focused = focusFlowStep(diagram, {
+      text: "Return along an illustrative connection.",
+      links: [["third", "second"]],
+    });
+    expect(focused.diagram.edges).toEqual([
+      { from: "third", to: "second", relation: "conceptual" },
+    ]);
+    expect(focused.diagram.entities.third).toBe(diagram.entities.third);
+    expect(focused.diagram.entities.second).toBe(diagram.entities.second);
+    expect(focused.diagram.entities.first).toBeUndefined();
+  });
+
+  it("rejects a flow that invents a connection", () => {
+    expect(() =>
+      focusFlowStep(diagram, {
+        text: "Missing connection.",
+        links: [["first", "third"]],
+      }),
+    ).toThrow(/Missing illustrative flow link/);
+  });
+
+  it("fits every authored flow into a bounded mobile panel with no overlapping nodes", () => {
+    for (const graph of new Set(compositions.map(([graph]) => graph))) {
+      const heights = focusFlowViews(graph)
+        .flat()
+        .map(({ layout }) => layout.height);
+      expect(new Set(heights).size).toBeLessThanOrEqual(1);
+      for (const flow of graph.flows ?? []) {
+        for (const step of flow.steps) {
+          const { diagram: focused, layout } = focusFlowStep(graph, step);
+          expect(layout.width).toBeLessThanOrEqual(360);
+          expect(layout.height).toBeLessThanOrEqual(360);
+          const boxes = Object.values(layout.nodes);
+          for (const [index, box] of boxes.entries()) {
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.y).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.w).toBeLessThanOrEqual(layout.width);
+            expect(box.y + box.h).toBeLessThanOrEqual(layout.height);
+            for (const other of boxes.slice(index + 1)) {
+              expect(
+                box.x + box.w <= other.x ||
+                  other.x + other.w <= box.x ||
+                  box.y + box.h <= other.y ||
+                  other.y + other.h <= box.y,
+                `${graph.title}: overlapping focused nodes`,
+              ).toBe(true);
+            }
+          }
+          expect(layout.routes).toHaveLength(step.links.length);
+          for (const [index, route] of layout.routes.entries()) {
+            const edge = focused.edges[index];
+            expect([edge.from, edge.to]).toEqual(step.links[index]);
+            expect(connectionPath(route)).toMatch(/^M /);
+            for (const [x, y] of route) {
+              expect(x).toBeGreaterThanOrEqual(0);
+              expect(x).toBeLessThanOrEqual(layout.width);
+              expect(y).toBeGreaterThanOrEqual(0);
+              expect(y).toBeLessThanOrEqual(layout.height);
+            }
+          }
+        }
+      }
+    }
+  });
+});

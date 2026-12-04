@@ -26,7 +26,7 @@ export default defineConfig({
       include: [
         "apps/api/src/{index,schemas}.ts",
         "apps/web/src/features/diagrams/{model,diagram-controls}.tsx",
-        "apps/web/src/features/diagrams/model.ts",
+        "apps/web/src/features/diagrams/{model,flow-focus}.ts",
         "apps/web/src/lib/seo.ts",
         "packages/content/src/projects.ts",
         "scripts/pipeline-model.ts",

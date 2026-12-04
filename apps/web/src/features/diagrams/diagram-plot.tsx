@@ -212,6 +212,7 @@ export function DiagramPlot({
             key={key}
             transform={`translate(${x} ${y})`}
             className="diagram-node"
+            data-node-id={key}
             data-kind={entity.kind}
             data-selected={selected === key || undefined}
             data-adjacent={neighbors.has(key) || undefined}

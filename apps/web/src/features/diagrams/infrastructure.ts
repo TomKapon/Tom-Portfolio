@@ -606,14 +606,9 @@ export const detailed: Diagram = {
           "For an allowed outbound request, the same VM uses its WAN interface.",
           ["firewall", "wan"],
         ),
-        flowStep("vtnet0 is attached to vmbr0, on the home LAN.", [
-          "wan",
-          "bridge",
-        ]),
         flowStep(
-          "Traffic can continue towards the home gateway. The logical route does not identify specific switch ports.",
-          ["bridge", "switch"],
-          ["switch", "mikrotik"],
+          "vtnet0 is attached to vmbr0, on the home LAN. The host has one physical uplink; its exact switch attachment was not established, so this illustration ends at the bridge.",
+          ["wan", "bridge"],
         ),
       ],
     },
@@ -628,15 +623,17 @@ export const detailed: Diagram = {
     {
       from: "mikrotik",
       to: "switch",
-      label: "Home LAN grouping",
-      kind: "virtual-attachment",
+      label: "Cabling unverified",
+      kind: "physical-uplink",
+      relation: "conceptual",
       direction: "none",
     },
     {
       from: "switch",
       to: "bridge",
-      label: "One uplink to Home LAN",
+      label: "Uplink cable unverified",
       kind: "physical-uplink",
+      relation: "conceptual",
       direction: "none",
     },
     {

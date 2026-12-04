@@ -5,15 +5,36 @@ const lab = "/projects/infrastructure-security-homelab";
 const pipeline = "/projects/portfolio-ci-cd-testing";
 
 async function revealPlot(viewer: Locator) {
-  const plot = viewer.getByRole("region", { name: /scrollable/i }).first();
+  const plot = viewer.getByRole("region", { name: /^Current flow step:/ });
   await plot.evaluate((element) =>
-    element.scrollIntoView({ block: "start", behavior: "instant" }),
+    element.scrollIntoView({ block: "center", behavior: "instant" }),
   );
   await expect(plot).toHaveAttribute("data-playing", "");
   await expect(
     plot.locator(".diagram-svg:visible .diagram-trace").first(),
   ).toHaveCount(1);
   return plot;
+}
+
+async function expectPathInViewport(plot: Locator) {
+  await expect
+    .poll(() =>
+      plot.locator(".diagram-trace").evaluateAll(
+        (paths) =>
+          paths.length > 0 &&
+          paths.every((path) => {
+            const box = path.getBoundingClientRect();
+            return (
+              (box.width > 0 || box.height > 0) &&
+              box.top >= 0 &&
+              box.bottom <= window.innerHeight &&
+              box.left >= 0 &&
+              box.right <= window.innerWidth
+            );
+          }),
+      ),
+    )
+    .toBe(true);
 }
 
 function progress(plot: Locator) {
@@ -78,9 +99,7 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   const viewer = page.locator('[data-diagram="Home network"]');
   const plot = await revealPlot(viewer);
   await expect.poll(() => progress(plot)).toBeGreaterThan(250);
-  await viewer
-    .getByRole("button", { name: "Pause", exact: true })
-    .evaluate((button) => (button as HTMLButtonElement).click());
+  await viewer.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(plot).not.toHaveAttribute("data-playing", "");
   await expect
     .poll(() =>
@@ -93,9 +112,7 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   const frozen = await progress(plot);
   await page.waitForTimeout(175);
   expect(await progress(plot)).toBeCloseTo(frozen, 0);
-  await viewer
-    .getByRole("button", { name: "Replay", exact: true })
-    .evaluate((button) => (button as HTMLButtonElement).click());
+  await viewer.getByRole("button", { name: "Replay", exact: true }).click();
   await expect.poll(() => progress(plot)).toBeLessThan(frozen);
   await expect.poll(() => progress(plot)).toBeGreaterThan(200);
   const scrollAt = await page.evaluate(() => window.scrollY);
@@ -133,6 +150,91 @@ test("pauses, replays, respects visibility, and animates inside the expanded dia
   await expect(
     viewer.getByRole("button", { name: "Expand", exact: true }),
   ).toBeFocused();
+});
+
+test("keeps mobile playback visible after real control clicks without scrolling between steps", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(lab);
+
+  for (const title of ["Proxmox topology", "Service publishing"]) {
+    const viewer = page.locator(`[data-diagram="${title}"]`);
+    const plot = viewer.getByRole("region", {
+      name: `Current flow step: ${title}`,
+      exact: true,
+    });
+    const replay = viewer.getByRole("button", { name: "Replay", exact: true });
+    await replay.click();
+    await expect(replay).toBeInViewport({ ratio: 1 });
+    await expectPathInViewport(plot);
+    await expect(plot).toHaveAttribute("data-playing", "");
+    const scroll = await page.evaluate(() => window.scrollY);
+    const initial = await progress(plot);
+    await expect.poll(() => progress(plot)).toBeGreaterThan(initial + 100);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+
+    if (title === "Proxmox topology") {
+      await expect(viewer.locator(".flow-step")).toContainText("Step 2 of");
+      await expectPathInViewport(plot);
+      await expect(replay).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
+      await viewer.getByRole("button", { name: "Pause", exact: true }).click();
+      await expect(plot).not.toHaveAttribute("data-playing", "");
+      const frozen = await progress(plot);
+      await page.waitForTimeout(175);
+      expect(await progress(plot)).toBeCloseTo(frozen, 0);
+    }
+  }
+});
+
+test("does not consume a mobile flow while only the tall topology is in view", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(lab);
+  const viewer = page.locator('[data-diagram="Proxmox topology"]');
+  const topology = viewer.getByRole("region", {
+    name: "Scrollable Proxmox topology",
+    exact: true,
+  });
+  const playback = viewer.getByRole("region", {
+    name: "Current flow step: Proxmox topology",
+    exact: true,
+  });
+  await topology.evaluate((element) =>
+    element.scrollIntoView({ block: "start", behavior: "instant" }),
+  );
+  await expect(topology).toBeInViewport();
+  await expect(playback).not.toBeInViewport();
+  await expect(playback).not.toHaveAttribute("data-playing", "");
+  const initial = await progress(playback);
+  await page.waitForTimeout(2400);
+  expect(await progress(playback)).toBeCloseTo(initial, 0);
+  await expect(viewer.locator(".flow-step")).toContainText("Step 1 of");
+});
+
+test("locates a far-down mobile guest and focuses its visible topology node", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(lab);
+  const machine = page.locator("#inventory-vm-103");
+  await machine.locator("summary").click();
+  await machine
+    .getByRole("link", { name: "Locate in Proxmox topology" })
+    .click();
+  const topology = page.locator("#topology");
+  const node = topology.locator(
+    '.diagram-scroll .diagram-node[data-node-id="rhel"]:visible',
+  );
+  await expect(node).toBeInViewport({ ratio: 1 });
+  await expect(node).toBeFocused();
+  await expect(node).toHaveAttribute("aria-pressed", "true");
+  await expect(topology.getByLabel("Find a component")).toHaveValue("rhel");
 });
 
 for (const width of [390, 1024, 1440]) {
@@ -178,6 +280,11 @@ for (const width of [390, 1024, 1440]) {
     await expect(
       page.locator("#topology").getByLabel("Find a component"),
     ).toHaveValue("development");
+    const located = page.locator(
+      '#topology .diagram-scroll .diagram-node[data-node-id="development"]:visible',
+    );
+    await expect(located).toBeInViewport({ ratio: 1 });
+    await expect(located).toBeFocused();
     const dev = page.locator("#inventory-vm-101");
     await dev.locator("summary").click();
     await expect(dev).not.toHaveAttribute("open", "");

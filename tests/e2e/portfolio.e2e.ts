@@ -120,7 +120,7 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 
-  const plots = page.locator(".diagram-svg:visible");
+  const plots = page.locator(".diagram-scroll .diagram-svg:visible");
   expect(await plots.count()).toBe(5);
   const sizing = await plots.evaluateAll((elements) =>
     elements.map((element) => {

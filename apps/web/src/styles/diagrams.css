@@ -294,13 +294,47 @@
   grid-template-columns: 1fr;
 }
 
+.flow-player {
+  border-top: 1px solid #354554;
+  border-bottom: 1px solid #354554;
+  background: #13232e;
+}
+.flow-player-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  scroll-margin-block: 1rem;
+}
+.flow-stage {
+  min-width: 0;
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+.flow-stage-title {
+  margin: 0;
+  padding: 0.75rem 1rem 0.25rem;
+  color: #e5d4b7;
+  font-size: 0.86rem;
+}
+.flow-stage .diagram-svg {
+  min-width: 0;
+  max-height: none;
+}
+.diagram-dialog .flow-player {
+  container-type: inline-size;
+}
+@container (min-width: 741px) {
+  .flow-player-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}
 .flow-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
   padding: 0.9rem 1rem;
-  border-top: 1px solid #354554;
   color: #e5edf4;
   font-size: 0.92rem;
 }
@@ -323,10 +357,12 @@
   flex: 1 0 100%;
   margin: 0;
 }
-.flow-controls details {
-  flex: 1 0 100%;
+.flow-transcript {
+  padding: 0 1rem 0.6rem;
+  color: #c4d5e1;
+  font-size: 0.92rem;
 }
-.flow-controls summary {
+.flow-transcript summary {
   cursor: pointer;
   padding-block: 0.4rem;
 }

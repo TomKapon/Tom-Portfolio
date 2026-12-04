@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bridges, guests, serviceDependencies } from "../src/content/homelab";
+import { detailed } from "../src/features/diagrams/infrastructure";
 import { homeNetwork } from "../src/features/diagrams/lab-views";
 
 const expected = {
@@ -79,5 +80,29 @@ describe("3 December 2026 homelab inventory", () => {
       ["auth-server", "auth-db"],
       ["auth-worker", "auth-db"],
     ]);
+  });
+
+  it("keeps unverified switch cables out of the recorded outbound segment", () => {
+    const switchCables = detailed.edges.filter(
+      ({ from, to }) => from === "switch" || to === "switch",
+    );
+    expect(switchCables).toHaveLength(2);
+    expect(
+      switchCables.every(({ relation }) => relation === "conceptual"),
+    ).toBe(true);
+
+    const outboundLinks = detailed.flows?.[0].steps.flatMap(
+      ({ links }) => links,
+    );
+    expect(outboundLinks?.at(-1)).toEqual(["wan", "bridge"]);
+    expect(
+      outboundLinks?.some(([from, to]) => from === "switch" || to === "switch"),
+    ).toBe(false);
+
+    const homeUplink = homeNetwork.edges.find(
+      ({ kind }) => kind === "physical-uplink",
+    );
+    expect(homeUplink).toMatchObject({ from: "lan", to: "bridge" });
+    expect(homeUplink?.relation ?? "verified").toBe("verified");
   });
 });
