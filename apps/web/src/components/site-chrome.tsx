@@ -14,9 +14,15 @@ export function SiteHeader() {
           <span aria-hidden="true">TK.</span>
         </Link>
         <nav aria-label="Primary">
-          <Link href="/projects">Work</Link>
-          <Link href="/about">About</Link>
-          <Link href="/#contact">Contact</Link>
+          <Link href="/projects" prefetch={false}>
+            Work
+          </Link>
+          <Link href="/about" prefetch={false}>
+            About
+          </Link>
+          <Link href="/#contact" prefetch={false}>
+            Contact
+          </Link>
         </nav>
         <a className="button button--quiet nav-github" href={profile.github}>
           GitHub <ArrowUpRight size={13} aria-hidden="true" />

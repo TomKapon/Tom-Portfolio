@@ -14,6 +14,8 @@ The GitHub contract and inherited workflows remain authoritative. [Portfolio CI/
 
 The inherited gate runs actionlint, Gitleaks, Semgrep, pnpm audit and OSV. The pipeline uploads coverage, browser results and the SBOM as artifacts. Reports stay out of version control. pnpm blocks exotic transitive sources, applies a release cooldown, and checks for provenance downgrades. The Vercel CLI and Lighthouse toolchain use versions whose dependency graph passes those checks. Review the scoped overrides against upstream releases and both vulnerability scans when updating tooling.
 
+The seven-day pnpm cooldown has exact temporary exceptions for the first patched tar and cross-spawn releases. The workspace lists the time each exception can be removed. The Vercel Sandbox command is outside the portfolio’s deployment workflow, so its flagged `sandbox` dependency is removed from the install graph.
+
 The public content uses role-based workload names, public service brands and audit totals. The raw audit, configuration, identifiers and internal addresses do not belong in public content, source maps, diagrams, fixtures or reports. Review contributions for this boundary before publication.
 
 Local runs and preview smoke checks do not prove that GitHub rulesets, CodeQL gating, secret detection or Vercel environment protections are enabled. The account settings in the pipeline contract must be checked separately.

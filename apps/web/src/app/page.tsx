@@ -76,6 +76,7 @@ function Hero() {
               src={portrait.src}
               srcSet={portrait.srcSet}
               sizes={portrait.sizes}
+              fetchPriority="low"
               decoding="async"
               width={954}
               height={954}

@@ -18,6 +18,7 @@ const body = localFont({
   variable: "--font-body",
   weight: "100 900",
   display: "swap",
+  preload: false,
 });
 const mono = localFont({
   src: "../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2",
