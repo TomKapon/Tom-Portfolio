@@ -1,0 +1,154 @@
+{
+  "validation": {
+    "quality": {
+      "needs": [],
+      "commands": [
+        "format:check",
+        "lint",
+        "typecheck"
+      ],
+      "workspace": true
+    },
+    "tests": {
+      "needs": [],
+      "commands": [
+        "test:unit",
+        "test:component",
+        "test:integration",
+        "test:coverage"
+      ],
+      "workspace": true
+    },
+    "build": {
+      "needs": [],
+      "commands": [
+        "build"
+      ],
+      "workspace": true
+    },
+    "validation-gate": {
+      "needs": [
+        "quality",
+        "tests",
+        "build"
+      ],
+      "commands": [],
+      "workspace": false
+    }
+  },
+  "browser": {
+    "browser": {
+      "needs": [],
+      "commands": [
+        "build",
+        "test:e2e",
+        "test:visual",
+        "test:a11y"
+      ],
+      "workspace": true
+    },
+    "runtime": {
+      "needs": [],
+      "commands": [
+        "build",
+        "test:smoke",
+        "test:performance",
+        "test:dast"
+      ],
+      "workspace": true
+    },
+    "browser-gate": {
+      "needs": [
+        "browser",
+        "runtime"
+      ],
+      "commands": [],
+      "workspace": false
+    }
+  },
+  "security": {
+    "workflow-lint": {
+      "needs": [],
+      "commands": [],
+      "workspace": false
+    },
+    "secret-scan": {
+      "needs": [],
+      "commands": [],
+      "workspace": false
+    },
+    "semgrep": {
+      "needs": [],
+      "commands": [],
+      "workspace": false
+    },
+    "dependencies": {
+      "needs": [],
+      "commands": [
+        "sbom"
+      ],
+      "workspace": true
+    },
+    "osv": {
+      "needs": [],
+      "commands": [],
+      "workspace": false
+    },
+    "security-gate": {
+      "needs": [
+        "workflow-lint",
+        "secret-scan",
+        "semgrep",
+        "dependencies",
+        "osv"
+      ],
+      "commands": [],
+      "workspace": false
+    }
+  },
+  "production": {
+    "branch": {
+      "needs": [],
+      "commands": [],
+      "workspace": false
+    },
+    "quality": {
+      "needs": [
+        "branch"
+      ],
+      "commands": [],
+      "workspace": false
+    },
+    "security": {
+      "needs": [
+        "branch"
+      ],
+      "commands": [],
+      "workspace": false
+    },
+    "codeql": {
+      "needs": [
+        "branch"
+      ],
+      "commands": [],
+      "workspace": false
+    },
+    "browser": {
+      "needs": [
+        "branch"
+      ],
+      "commands": [],
+      "workspace": false
+    },
+    "release": {
+      "needs": [
+        "quality",
+        "security",
+        "codeql",
+        "browser"
+      ],
+      "commands": [],
+      "workspace": true
+    }
+  }
+}
