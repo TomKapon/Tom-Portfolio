@@ -17,3 +17,15 @@ Apply the repository security settings and branch rules in the pipeline contract
 Record the currently serving deployment ID for each production project and verify the existing public URL before starting a release. The existing manual workflow deploys the API before the web site after repeating the required checks. This order assumes that the new API remains backward-compatible.
 
 If a release fails, use Vercel to roll the affected project back to its recorded prior deployment. If the web app fails after API promotion, restore the web deployment and verify API compatibility. Restore the prior API too if that compatibility check fails. Recheck the public URL and API health before closing the release.
+
+## Recorded release evidence
+
+The [production run on 4 December 2026](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47401706038) passed all 17 jobs and deployed revision `3fbd960da454fac01bd718dab44299bb593b84ef` to the web and API projects. It includes the automatic diagram loops and synchronized captions. This is a completed release example, not a claim about the status of later revisions. [Workflow at that revision](https://github.com/TomKapon/Tom-Portfolio/blob/3fbd960da454fac01bd718dab44299bb593b84ef/.github/workflows/release.yml).
+
+Earlier draft PR evidence checked revision `2f922df19d881c6d92902d43791d14f61609e487` on the same date. These historical runs predate the automatic-loop release:
+
+- [Validation](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47346648305)
+- [Browser and runtime](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47346648727)
+- [Security](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47346648951)
+- [CodeQL](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47346648660)
+- [Dependency review](https://github.com/TomKapon/Tom-Portfolio/actions/runs/47346648336)

@@ -16,8 +16,12 @@ The API supports a narrower CSP because its responses are JSON. Both services ap
 
 Typed models keep connections and their evidence status independent from coordinates. Coordinates are authored separately for mobile where reducing a desktop diagram would make labels unreadable. Orthogonal routes and the underlying graph are checked together. The detailed topology offers a keyboard-operable SVG, native modal, selected-node details and a text transcript.
 
+The guest and service inventory retains its 3 December 2026 snapshot date. On 4 December, Tom confirmed that the unused Route 53 hosted zone had been deleted, so its external-service nodes and conceptual DNS relationship were removed. This update does not establish a registrar transfer or change the evidence status of the remaining network paths.
+
 Shared controls coordinate all illustrative flows. A compact current-step panel sits above the full diagram and keeps the original endpoints and relationship evidence. The caption and highlighted path share one animation clock. Each step stays visible for eight seconds, and flows repeat in their authored order while at least 95% of the panel is visible. The pause button and hidden-tab handling suspend that clock. Overlaid captions reserve room for the longest explanation without exposing hidden captions to assistive technology. Reduced-motion users can read all steps in the transcript. Inventory links center and focus the selected machine in the complete topology.
 
 ## Evidence and test boundaries
 
 Vitest covers geometry, content, metadata, workflow extraction, release URL validation and React behavior. Supertest covers Express response contracts and error handling. Playwright runs the production apps, with separate cross-browser, accessibility and deterministic visual suites. Lighthouse mobile checks are lab measurements. They do not establish real-user INP or performance.
+
+The geometry tests check that nodes fit their authored canvas and that orthogonal routes reach the correct endpoint boxes. Browser interaction tests cover keyboard selection, Escape and focus restoration when an expanded diagram closes. Normal-motion tests check moving markers while the page stays still, automatic sequence looping, synchronized captions, pause/resume and offscreen behavior. Visual baselines run with reduced motion to check layout separately. These checks cover the tested revision and scenarios; they are not evidence that every interaction or network isolation rule has been verified.

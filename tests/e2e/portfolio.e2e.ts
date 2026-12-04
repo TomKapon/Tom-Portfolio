@@ -98,6 +98,73 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   );
 });
 
+test("keeps guest selection exclusive across summaries, the selector and inventory links", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab#inventory-vm-100");
+  const finder = page.getByLabel("Find a machine and its services");
+  const cards = page.locator("#services .inventory-grid > .inventory-card");
+  const openCards = page.locator(
+    "#services .inventory-grid > .inventory-card[open]",
+  );
+  async function expectMachine(machine: string) {
+    await expect(openCards).toHaveCount(machine ? 1 : 0);
+    if (machine)
+      await expect(page.locator(`#inventory-${machine}`)).toHaveAttribute(
+        "open",
+        "",
+      );
+    await expect(finder).toHaveValue(machine);
+  }
+
+  await expect(cards).toHaveCount(9);
+  await expectMachine("vm-100");
+  const equipment = page.locator(".physical-inventory .inventory-card");
+  await equipment.locator("summary").click();
+  await expect(equipment).toHaveAttribute("open", "");
+
+  await finder.selectOption("vm-101");
+  await expectMachine("vm-101");
+  await expect(page.locator("#inventory-vm-101 summary")).toBeFocused();
+  const summary = page.locator("#inventory-vm-102 summary");
+  await summary.click();
+  await expectMachine("vm-102");
+  await summary.click();
+  await expectMachine("");
+  await summary.press("Space");
+  await expectMachine("vm-102");
+  await finder.selectOption("");
+  await expectMachine("");
+
+  await page.evaluate(() => {
+    window.location.hash = "#inventory-vm-103";
+  });
+  await expectMachine("vm-103");
+  await page
+    .locator("#inventory-vm-103")
+    .getByRole("link", { name: "Locate in Proxmox topology" })
+    .click();
+  const topology = page.locator("#topology");
+  await expect(topology.getByLabel("Find a component")).toHaveValue("rhel");
+  await expect(
+    topology.locator('.diagram-scroll [data-node-id="rhel"]:visible'),
+  ).toBeFocused();
+  const servicesLink = topology.getByRole("link", {
+    name: "View machine services",
+  });
+  await servicesLink.click();
+  await expectMachine("vm-103");
+
+  await finder.selectOption("vm-100");
+  await expectMachine("vm-100");
+  await expect(page).toHaveURL(/#inventory-vm-103$/);
+  await servicesLink.click();
+  await expectMachine("vm-103");
+  await expect(equipment).toHaveAttribute("open", "");
+  await expect(page.getByText("Household client inventory")).toHaveCount(0);
+});
+
 test("fits mobile, offers touch-sized navigation and honors reduced motion", async ({
   page,
 }) => {

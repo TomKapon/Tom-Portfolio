@@ -332,19 +332,22 @@ main,
 }
 .study-list {
   display: grid;
-  gap: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.2rem;
   margin-bottom: 1rem;
 }
 .study-list > div {
   display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
-  gap: 0.15rem 0.75rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
+  align-content: start;
+  gap: 0.5rem;
+  padding: clamp(1.05rem, 2.35vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
 .study-list dt {
   color: var(--accent);
-  font: 500 0.8125rem/1.6 var(--mono);
+  font: 600 1.125rem/1.4 var(--body);
 }
 .study-list dd {
   color: var(--secondary);
@@ -869,7 +872,7 @@ main,
   .selected-lead,
   .project-list article,
   .case-overview,
-  .study-list > div {
+  .study-list {
     grid-template-columns: minmax(0, 1fr);
   }
   .hero-inner {

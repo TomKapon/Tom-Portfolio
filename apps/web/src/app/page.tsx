@@ -1,7 +1,7 @@
 import { getImageProps } from "next/image";
 import { findProject } from "@portfolio/content";
 import { Metrics, PrimaryLink, TextLink } from "../components/editorial";
-import { reviewedEvidence } from "../content/case-studies";
+import { releaseEvidence } from "../content/case-studies";
 import { profile } from "../content/profile";
 import {
   aiCopy,
@@ -47,7 +47,7 @@ function Hero() {
           <h1 id="hero-title">{profile.name}</h1>
           <p className="hero-headline">
             Software development,{" "}
-            <span>Linux infrastructure &amp; security.</span>
+            <span>Linux infrastructure &amp; cybersecurity.</span>
           </p>
           <p className="hero-description">{heroCopy}</p>
           <div className="hero-actions">
@@ -90,9 +90,8 @@ export default function Homepage() {
             <p className="eyebrow">Infrastructure</p>
             <h3>{homelab.title}</h3>
             <p>
-              I run a Proxmox lab to practise Linux administration, work through
-              network problems, and see how services behave across different
-              networks.
+              I run a Proxmox lab for Linux administration, service deployment
+              and network troubleshooting.
             </p>
             <TextLink href={homelabPath}>Read the homelab case study</TextLink>
           </article>
@@ -114,9 +113,9 @@ export default function Homepage() {
             </div>
             <div>
               <p>
-                I use this site to practise shipping changes with checks I can
-                inspect, from tests and browser behaviour to build and preview
-                verification.
+                This site combines automated tests, security checks and preview
+                verification. The case study links the source and a completed
+                production release.
               </p>
               <TextLink href={`/projects/${delivery.slug}`}>
                 See the checks and results
@@ -191,24 +190,16 @@ export default function Homepage() {
       </section>
 
       <section className="shell home-section" aria-labelledby="study-title">
-        <div className="section-split">
-          <h2 id="study-title">What I’m learning</h2>
-          <div>
-            <dl className="study-list">
-              {studyStatus.map(([label, description]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{description}</dd>
-                </div>
-              ))}
-            </dl>
-            <p>
-              I’m interested in offensive infrastructure security over the
-              longer term. That informs how I think about what a deployment
-              exposes and what its checks can catch.
-            </p>
-          </div>
-        </div>
+        <h2 id="study-title">What I’m learning</h2>
+        <dl className="study-list">
+          {studyStatus.map(({ area, description, goals }) => (
+            <div key={area}>
+              <dt>{area}</dt>
+              <dd>{description}</dd>
+              <dd>{goals}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="method-section" aria-labelledby="method-title">
@@ -219,7 +210,7 @@ export default function Homepage() {
               <p key={paragraph}>{paragraph}</p>
             ))}
             <TextLink
-              href={`${profile.repository}/blob/${reviewedEvidence.revision}/tests/e2e/portfolio-motion.e2e.ts`}
+              href={`${profile.repository}/blob/${releaseEvidence.revision}/tests/e2e/portfolio-motion.e2e.ts`}
             >
               See the motion tests
             </TextLink>

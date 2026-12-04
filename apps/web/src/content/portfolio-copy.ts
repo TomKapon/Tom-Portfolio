@@ -7,7 +7,7 @@ export const dnsAccount = [
 ];
 
 export const heroCopy =
-  "My background is in C#/.NET development and IT support. I’m building on that experience through my homelab and the software, tests, and delivery checks behind this portfolio. My next step is a junior DevSecOps role.";
+  "My background is in C#/.NET development and IT support. I run a Proxmox homelab and document the infrastructure, troubleshooting and software behind my projects. I’m looking for opportunities in cybersecurity.";
 
 export const labIntroduction = [
   "I run this lab to give myself a place to administer Linux, deploy services, and work through network and application problems. The bare-metal Proxmox host has one physical connection to the home network. OPNsense handles routing and filtering between its home LAN, production, DMZ, and staging interfaces.",
@@ -15,27 +15,35 @@ export const labIntroduction = [
 ];
 
 export const deliveryCopy = [
-  "I use this portfolio to practise delivering changes to a real project. Next.js serves the pages and diagrams. Express exposes a read-only catalogue from the same pnpm workspace. Sharing project content keeps the two applications consistent while each can build and deploy separately.",
-  "GitHub Actions checks formatting and types, runs unit, component, API and browser tests, and builds both applications. The security jobs cover static analysis, secrets and dependencies. OWASP ZAP runs a passive baseline against the applications started on loopback.",
-  "I use a preview to check that a specific revision builds and responds in the hosting environment. The evidence below shows which revision was checked and what the jobs cover.",
+  "Next.js serves this portfolio and its diagrams. A separate Express API exposes the same project catalogue. Both applications share a pnpm workspace, so their content stays consistent while they build and deploy independently.",
+  "GitHub Actions checks the code, tests browser behaviour, scans dependencies and secrets, and builds both applications. Previews let me inspect a change before release. The production workflow repeats the required checks before deploying; the source and a completed release are linked below.",
 ];
 
 export const backgroundCopy = [
   "I worked in software development from 2012 to 2022, building and maintaining C#/.NET applications with React and Angular. My work included REST APIs, SQL, Git and application testing.",
   "I then worked in IT support in Switzerland, dealing with Windows, Microsoft 365, Active Directory, VPNs and software and connectivity incidents.",
-  "I’m refreshing my programming skills and applying that earlier experience to my own infrastructure and this portfolio. I’m looking for a junior DevSecOps role where I can contribute that background while developing my infrastructure-automation and security skills.",
+  "I’m now developing my cybersecurity skills alongside my homelab and software projects. I’m looking for opportunities where I can build on my development and support experience.",
 ];
 
 export const studyStatus = [
-  ["Current study", "Hack The Box Academy · Junior Cybersecurity Analyst"],
-  ["Next exam goal", "CJCA · Certified Junior Cybersecurity Associate"],
-  ["Later certification", "CPTS · Certified Penetration Testing Specialist"],
+  {
+    area: "Cybersecurity analysis",
+    description:
+      "I’m studying Hack The Box Academy’s Junior Cybersecurity Analyst path, covering offensive and defensive fundamentals.",
+    goals: "Certification goal: HTB CJCA.",
+  },
+  {
+    area: "Penetration testing",
+    description:
+      "Practical penetration testing and reporting are part of my learning goals.",
+    goals: "Certification goals: HTB CPTS · OffSec OSCP.",
+  },
 ] as const;
 
 export const aiCopy = [
-  "The diagram screenshots disable animation, so I asked a coding agent to check motion in a live browser as well. It traced the playback controls and helped add a check that measures the moving marker while the page stays still.",
-  "I asked to keep motion and layout verification separate. The browser suite exercises playback and pause, and the reduced-motion snapshots check the layout independently.",
+  "I use coding agents to help inspect code and prepare changes. On this portfolio, that includes the diagram checks linked below.",
+  "The browser tests check animation progress, automatic looping, numbered captions and pause/resume. Reduced-motion screenshots check the layout separately.",
 ];
 
 export const siteDescription =
-  "Tom Kapon’s development and IT-support background, Proxmox homelab, and portfolio CI/CD project with automated tests and security checks.";
+  "Tom Kapon’s development and IT support background, Proxmox homelab, software projects and cybersecurity learning.";

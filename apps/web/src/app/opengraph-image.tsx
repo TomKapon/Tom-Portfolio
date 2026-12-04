@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Tom Kapon — Software, Linux & DevSecOps";
+export const alt = "Tom Kapon — Software, Linux & Cybersecurity";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +27,7 @@ export default function SocialImage() {
           color: "#b8cce0",
         }}
       >
-        DEVELOPMENT · LINUX · SECURITY
+        SOFTWARE · LINUX · CYBERSECURITY
       </div>
       <div
         style={{
@@ -40,7 +40,7 @@ export default function SocialImage() {
         Tom Kapon
       </div>
       <div style={{ display: "flex", fontSize: 37, marginTop: 14 }}>
-        Software development, Linux infrastructure & DevSecOps.
+        Software development, Linux & cybersecurity.
       </div>
       <div
         style={{
