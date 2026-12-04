@@ -45,14 +45,21 @@ export async function checkWeb(
     /script-src 'self' 'nonce-[a-zA-Z0-9+/=]+' 'strict-dynamic'/,
   );
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
-  if (preview)
+  if (preview) {
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
+    const robots = await runtimeRequest(origin, "/robots.txt", headers);
+    assert.equal(robots.status, 200);
+    assert.match(await robots.text(), /^Disallow: \/$/m);
+  }
   const home = await response.text();
   assert.match(home, /<h1[^>]*>Tom Kapon<\/h1>/);
   assert.match(home, /rel="canonical"/);
   assert.match(home, /name="viewport"/);
   assert.match(home, /property="og:image"/);
-  assert.match(home, /https:\/\/github\.com\/TomKapon/);
+  assert.ok(
+    home.includes('href="https://github.com/TomKapon"'),
+    "Homepage GitHub profile link",
+  );
   assert.match(home, /Homelab logical map/);
   assert.match(home, /Personal technology portfolio/i);
 
@@ -88,9 +95,9 @@ export async function checkWeb(
     headers,
   );
   assert.equal(legacy.status, 308);
-  assert.match(
-    legacy.headers.get("location") ?? "",
-    /\/projects\/infrastructure-security-homelab$/,
+  assert.equal(
+    new URL(legacy.headers.get("location") ?? "", origin).href,
+    new URL("/projects/infrastructure-security-homelab", origin).href,
   );
 }
 

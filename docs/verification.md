@@ -12,7 +12,7 @@ The GitHub contract and inherited workflows remain authoritative. [Portfolio CI/
 
 ## Supply chain and publication review
 
-The inherited gate runs actionlint, Gitleaks, Semgrep, pnpm audit and OSV. The pipeline uploads coverage, browser results and the SBOM as artifacts. Reports stay out of version control. Scoped pnpm overrides use patched releases for transitive findings from the Vercel and Lighthouse toolchain. Remove overrides when upstream resolutions no longer require them, using both vulnerability scans to validate the change.
+The inherited gate runs actionlint, Gitleaks, Semgrep, pnpm audit and OSV. The pipeline uploads coverage, browser results and the SBOM as artifacts. Reports stay out of version control. pnpm blocks exotic transitive sources, applies a release cooldown, and checks for provenance downgrades. The Vercel CLI and Lighthouse toolchain use versions whose dependency graph passes those checks. Review the scoped overrides against upstream releases and both vulnerability scans when updating tooling.
 
 The public content uses role-based workload names, public service brands and audit totals. The raw audit, configuration, identifiers and internal addresses do not belong in public content, source maps, diagrams, fixtures or reports. Review contributions for this boundary before publication.
 

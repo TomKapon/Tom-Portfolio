@@ -6,11 +6,13 @@ Use two Vercel projects for this repository, with root directories `apps/web` an
 
 In the GitHub `Preview` environment, configure variables `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID` and `VERCEL_API_PROJECT_ID` and a `VERCEL_PREVIEW_TOKEN` that can deploy to the two linked projects. Scope the environment to trusted branches. If deployment protection is enabled, set the project-specific automation bypass values in `VERCEL_WEB_PREVIEW_BYPASS` and `VERCEL_API_PREVIEW_BYPASS`. Keep release credentials in the separate production environment.
 
-Dispatch **Preview deployment verification** from the rebuild branch. It builds both applications, deploys explicitly to Vercel’s preview environment and runs HTTPS smoke checks against the immutable deployment URLs. Checks cover routes, headers, canonical metadata, public assets, the API contract and custom 404 behavior. Preview HTML is marked `noindex`. Bypass headers are scoped to their own Vercel origins and redirects are never followed by the verifier.
+Once **Preview deployment verification** is registered on the GitHub default branch, dispatch it on a trusted branch. Both Vercel projects need a ready production deployment in their history because Vercel can classify a project's first deployment as production even when the CLI requests Preview. Any production bootstrap requires separate approval. [Vercel first-deployment behavior](https://github.com/vercel/vercel-plugin/blob/main/commands/deploy.md)
+
+The workflow checks the project roots, builds both applications, uploads the checked-out commit, and runs HTTPS smoke checks against the resulting ready Preview URLs. Checks cover routes, headers, crawl controls, canonical metadata, public assets, the API contract, and custom 404 behavior. Bypass headers are scoped to their own Vercel origins. The verifier checks redirect responses directly.
 
 ## Production release
 
-Apply the repository security settings and branch rules in the pipeline contract after confirming the check names. Confirm the main branch has no automatic production deployment path. Each application’s Vercel configuration disables Git deployments from main when that app is the project root. Review the live project’s settings before switching its root or attaching its domain.
+Apply the repository security settings and branch rules in the pipeline contract after confirming the check names. The root Vercel configuration disables automatic Git deployments for legacy projects pointed at the repository root. Each application’s Vercel configuration disables Git deployments from main when that app is the project root. Review the live project’s settings before switching its root or attaching its domain.
 
 Record the currently serving deployment ID for each production project and verify the existing public URL before starting a release. The existing manual workflow deploys the API before the web site after repeating the required checks. This order assumes that the new API remains backward-compatible.
 

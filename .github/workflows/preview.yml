@@ -27,14 +27,38 @@ jobs:
           WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
           API_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
         run: |
+          set -euo pipefail
           for key in VERCEL_TOKEN VERCEL_ORG_ID WEB_PROJECT_ID API_PROJECT_ID; do
             if [[ -z "${!key}" ]]; then
               echo "::error::$key is required in the GitHub Preview environment."
               exit 1
             fi
           done
-          api_url="$(pnpm exec vercel deploy --yes --environment preview --project "$API_PROJECT_ID" --token "$VERCEL_TOKEN")"
-          web_url="$(pnpm exec vercel deploy --yes --environment preview --project "$WEB_PROJECT_ID" --token "$VERCEL_TOKEN")"
+          [[ "$WEB_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ && "$API_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ ]]
+          [[ "$WEB_PROJECT_ID" != "$API_PROJECT_ID" ]]
+          verify_project() {
+            local project_id="$1" expected_root="$2" expected_framework="$3"
+            pnpm exec vercel api "/v9/projects/$project_id" --scope "$VERCEL_ORG_ID" --raw |
+              jq --exit-status --arg id "$project_id" --arg root "$expected_root" --arg framework "$expected_framework" \
+                '.id == $id and .rootDirectory == $root and .framework == $framework and .nodeVersion == "24.x" and .sourceFilesOutsideRootDirectory == true' >/dev/null
+            # Vercel can classify a project's first deployment as production.
+            if ! pnpm exec vercel api "/v6/deployments?projectId=$project_id&target=production&state=READY&limit=1" --scope "$VERCEL_ORG_ID" --raw |
+              jq --exit-status 'any(.deployments[]; .target == "production" and .readyState == "READY")' >/dev/null; then
+              echo "::error::No established deployment history for $expected_root. Vercel can classify a first deployment as production."
+              return 1
+            fi
+          }
+          verify_project "$API_PROJECT_ID" apps/api express
+          verify_project "$WEB_PROJECT_ID" apps/web nextjs
+          source_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$source_dir"' EXIT
+          git archive HEAD | tar -x -C "$source_dir"
+          deploy_preview() {
+            pnpm exec vercel deploy "$source_dir" --yes --non-interactive --target preview --scope "$VERCEL_ORG_ID" --project "$1" --json |
+              jq --exit-status --raw-output '(.deployment // .) | select(has("target") and .target == null and .readyState == "READY") | .url'
+          }
+          api_url="$(deploy_preview "$API_PROJECT_ID")"
+          web_url="$(deploy_preview "$WEB_PROJECT_ID")"
           deployment_pattern='^https://[-a-z0-9]+-[a-z0-9]{8,}-[-a-z0-9]+\.vercel\.app/?$'
           [[ "$api_url" =~ $deployment_pattern && "$web_url" =~ $deployment_pattern && "$api_url" != "$web_url" ]]
           printf 'api_url=%s\nweb_url=%s\n' "$api_url" "$web_url" >> "$GITHUB_OUTPUT"

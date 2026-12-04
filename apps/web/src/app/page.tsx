@@ -19,6 +19,7 @@ import {
 } from "../features/diagrams/pipeline";
 
 const [homelab, delivery] = projects;
+const mobileHeroOrbit = "/editorial/hero-orbit-mobile.svg";
 const interests = [
   [Code2, "Software engineering"],
   [Cpu, "Infrastructure engineering"],
@@ -33,18 +34,24 @@ function Hero() {
     width: 954,
     height: 954,
     sizes: "(max-width: 700px) 100vw, (max-width: 1130px) 58vw, 670px",
-    fetchPriority: "high",
     loading: "eager",
     className: "portrait-image",
   });
   return (
     <>
+      <link
+        rel="preload"
+        as="image"
+        href={mobileHeroOrbit}
+        media="(max-width: 700px)"
+        fetchPriority="high"
+      />
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-art" aria-hidden="true">
           <picture className="hero-orbit">
             <source
               media="(max-width: 700px)"
-              srcSet="/editorial/hero-orbit-mobile.svg"
+              srcSet={mobileHeroOrbit}
               width="390"
               height="657"
             />
@@ -69,7 +76,6 @@ function Hero() {
               src={portrait.src}
               srcSet={portrait.srcSet}
               sizes={portrait.sizes}
-              fetchPriority="high"
               decoding="async"
               width={954}
               height={954}
