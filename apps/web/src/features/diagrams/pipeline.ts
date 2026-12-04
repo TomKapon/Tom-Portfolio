@@ -1,4 +1,4 @@
-import { horizontalBox as box } from "./model";
+import { flowStep, horizontalBox as box } from "./model";
 import type { Diagram, DiagramLayout, Edge, Entity } from "./model";
 import workflows from "./workflows.generated.json";
 
@@ -93,6 +93,31 @@ export const pipeline: Diagram = {
       detail: `The workflow waits for ${workflows.production.release.needs.join(", ")} and uses the production environment.`,
     },
   },
+  flows: [
+    {
+      label: "Example pull request run",
+      steps: [
+        flowStep(
+          "A pull request to development or main starts validation, browser, security, CodeQL and dependency review separately.",
+          ["pull", "install"],
+          ["pull", "browser"],
+          ["pull", "security"],
+        ),
+        flowStep(
+          "Quality, tests and build each install the locked workspace and run independently.",
+          ["install", "quality"],
+          ["install", "tests"],
+          ["install", "build"],
+        ),
+        flowStep(
+          "The Validation gate waits for quality, tests and build. Preview is a separate manual action. Production runs on main after its own validation, browser, security and CodeQL jobs.",
+          ["quality", "validation"],
+          ["tests", "validation"],
+          ["build", "validation"],
+        ),
+      ],
+    },
+  ],
   edges: [
     { from: "pull", to: "install" },
     { from: "install", to: "quality" },

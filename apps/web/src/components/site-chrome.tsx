@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUp, ArrowUpRight, GitBranch } from "lucide-react";
+import { PrimaryLink } from "./editorial";
 import { profile } from "../content/profile";
 
 export function SiteHeader() {
@@ -20,12 +21,15 @@ export function SiteHeader() {
           <Link href="/about" prefetch={false}>
             About
           </Link>
-          <Link href="/#contact" prefetch={false}>
-            Contact
+          <Link href="/#source" prefetch={false}>
+            Source
           </Link>
         </nav>
-        <a className="button button--quiet nav-github" href={profile.github}>
-          GitHub <ArrowUpRight size={13} aria-hidden="true" />
+        <a
+          className="button button--quiet nav-github"
+          href={profile.repository}
+        >
+          Repository <ArrowUpRight size={13} aria-hidden="true" />
         </a>
       </div>
     </header>
@@ -36,26 +40,27 @@ export function SiteFooter() {
   return (
     <footer id="contact" className="site-footer">
       <div className="shell">
-        <div className="contact-content">
+        <div className="contact-content" id="source">
           <div>
-            <p className="eyebrow">Contact</p>
-            <h2>
-              Let’s talk
-              <br className="footer-break" /> technology.
-            </h2>
+            <p className="eyebrow">PROJECTS &amp; SOURCE</p>
+            <h2>The work behind this portfolio.</h2>
             <p>
-              I’m interested in work and conversations around Linux,
-              infrastructure and cybersecurity. You can find my projects and
-              ongoing work on GitHub.
+              I’m using this site to document the infrastructure I run and the
+              checks around changes to its code. The case studies explain the
+              lab, the DNS problem I worked through and the pipeline used to
+              test and build the site.
             </p>
           </div>
-          <a className="contact-link" href={profile.github}>
-            <GitBranch size={20} aria-hidden="true" /> GitHub{" "}
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          <div className="source-links">
+            <PrimaryLink href="/projects">Read the case studies</PrimaryLink>
+            <a className="contact-link" href={profile.repository}>
+              <GitBranch size={20} aria-hidden="true" /> View the repository
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </a>
+          </div>
         </div>
         <div className="footer-line">
-          <span>TK. / Tom Kapon</span>
+          <a href={profile.github}>GitHub profile</a>
           <a href="#top">
             Back to top <ArrowUp size={13} aria-hidden="true" />
           </a>

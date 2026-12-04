@@ -91,9 +91,21 @@ import {
   pipelineNarrow,
   pipelineWide,
 } from "../src/features/diagrams/pipeline";
+import {
+  homeNetwork,
+  homeWide,
+  homeNarrow,
+  servicesLayout,
+  servicesNarrow,
+  serviceView,
+} from "../src/features/diagrams/lab-views";
 import type { DiagramLayout } from "../src/features/diagrams/model";
 
 const compositions: [Diagram, DiagramLayout][] = [
+  [homeNetwork, homeWide],
+  [homeNetwork, homeNarrow],
+  [serviceView, servicesLayout],
+  [serviceView, servicesNarrow],
   [detailed, detailedLayout],
   [detailed, detailedNarrow],
   [observability, observabilityLayout],
@@ -158,3 +170,23 @@ describe("authored diagram layouts", () => {
     ).toBe(true);
   });
 });
+
+it.each(compositions.map(([diagram]) => diagram))(
+  "maps every explicitly animated link to an edge for $title",
+  (graph) => {
+    for (const flow of graph.flows ?? []) {
+      for (const step of flow.steps) {
+        for (const [from, to] of step.links) {
+          expect(
+            graph.edges.some(
+              (edge) =>
+                (edge.from === from && edge.to === to) ||
+                (edge.from === to && edge.to === from),
+            ),
+            `${from} to ${to}`,
+          ).toBe(true);
+        }
+      }
+    }
+  },
+);

@@ -1,76 +1,51 @@
 import type { ProjectSlug } from "@portfolio/content";
+import { deliveryCopy, labIntroduction, aiCopy } from "./portfolio-copy";
 
 interface CaseStudy {
   heading: string;
-  introduction: string;
-  sections: { title: string; paragraphs: string[] }[];
+  introduction: readonly string[];
+  sections: { title: string; paragraphs: readonly string[] }[];
 }
 
 export const caseStudies: Record<ProjectSlug, CaseStudy> = {
   "infrastructure-security-homelab": {
-    heading: "The infrastructure I build and learn on.",
-    introduction:
-      "I built this lab to get more comfortable running the systems behind an application. A bare-metal Proxmox host lets me run several Linux environments on one machine. OPNsense routes the lab networks, and a single physical uplink connects the host to my home network. It gives me somewhere to deploy services, investigate failures and understand the consequences of a change.",
+    heading: "The network and machines I run at home.",
+    introduction: labIntroduction,
     sections: [
       {
-        title: "How I’ve organized the lab",
+        title: "What I recorded and what still needs checking",
         paragraphs: [
-          "The home LAN bridge connects Proxmox management, the firewall’s WAN interface and a Plex container. OPNsense handles NAT, filtering, DHCP and DNS for the production, DMZ and staging networks. The topology shows the connections recorded in the audit; it isn’t a claim that every isolation rule has been tested.",
-          "I run Linux applications, identity and monitoring services in production, keep the reverse proxy in the DMZ and use a dedicated RHEL environment for staging. The portfolio itself runs on Vercel, outside the lab.",
-        ],
-      },
-      {
-        title: "Tracing a DNS timeout",
-        paragraphs: [
-          "One DNS failure led me back to the firewall. I traced the timeout to filtering, corrected it and checked that queries worked over both UDP and TCP. That last step mattered: getting an answer over UDP didn’t tell me whether TCP worked too. It’s a small example of the kind of troubleshooting I use the lab to practise.",
-        ],
-      },
-      {
-        title: "Publishing and observability",
-        paragraphs: [
-          "The lab brings together domain management through Route 53, Cloudflare, Traefik and cloudflared. The request-flow view separates DNS and domain configuration from the traffic path. Some components were verified individually during the audit, so the connections that still need an end-to-end check are marked in the diagram.",
-          "I use monitoring to help investigate what a service is doing. The inventory records Node Exporter on the reverse proxy, with Grafana and Uptime Kuma in production. I’ve also worked with Prometheus; its current deployment and scrape coverage weren’t part of the verified snapshot.",
+          "The three internal software bridges represent Layer-2 attachment domains. OPNsense routes between them according to its configured rules. The dated audit does not establish that every isolation rule was tested.",
+          "Cloudflare was the authoritative DNS provider for the reviewed domain on 3 December 2026. A Route 53 hosted zone existed, but the delegation did not use it. GitHub and Vercel are external source and hosting services for this portfolio.",
         ],
       },
     ],
   },
   "portfolio-ci-cd-testing": {
-    heading: "How I build and check this portfolio.",
-    introduction:
-      "I rebuilt the portfolio as a Next.js site and a small Express API in the same pnpm workspace. Next.js renders the pages from versioned content, and Express exposes the shared project catalogue as JSON. The site can show that content directly, so reading a case study doesn’t depend on the API being available.",
+    heading: "The checks behind this portfolio.",
+    introduction: deliveryCopy,
     sections: [
       {
-        title: "What the checks cover",
+        title: "What the checks establish",
         paragraphs: [
-          "I use GitHub Actions to run the same checks for each change: formatting, lint, TypeScript, tests and production builds. Vitest covers diagram geometry, metadata and client behavior. Supertest checks how the API handles valid and invalid requests.",
-          "Playwright exercises the production build in Chromium, Firefox and WebKit. It checks navigation, keyboard controls and responsive layouts. Separate screenshot comparisons cover desktop, tablet and mobile, and Axe checks representative pages and interactive diagram states for accessibility issues.",
+          "The architecture tests check that nodes fit the authored canvas and that orthogonal routes reach their source and destination boxes. A Playwright interaction check closes the expanded diagram with Escape and verifies that focus returns to Expand.",
+          "Those checks establish geometry and interaction behavior. Separate normal-motion tests observe the rendered markers after scrolling stops, then check pause, replay and offscreen behavior. Visual baselines run with reduced motion and check layout independently.",
         ],
       },
       {
         title: "Release and hosting",
         paragraphs: [
-          "The web app and API have separate Vercel projects. I use previews to check the hosted result before a production release. The repository contains a manual release workflow; branch protection and deployment settings are separate controls, so a workflow being present doesn’t by itself make every check mandatory.",
+          "The web app and API have separate Vercel projects. A manual preview workflow checks the hosted responses. The manual production workflow runs on main and reruns validation, security, CodeQL and browser checks before deployment.",
         ],
       },
-      {
-        title: "Reviewing AI-assisted changes",
-        paragraphs: [
-          "AI helps me compare approaches, draft code and tests, and investigate failures. I review the output against the repository and the running application. When a check fails, I work through the cause before keeping the change.",
-        ],
-      },
+      { title: "How I use AI in the work.", paragraphs: aiCopy },
     ],
   },
   "platform-incident-lab": {
-    heading: "Learning Python through a project of my own.",
-    introduction:
-      "I’m using this project to practise Python, object-oriented design, Git and debugging with infrastructure problems as the starting point.",
-    sections: [
-      {
-        title: "Current focus",
-        paragraphs: [
-          "Right now I’m working on how to divide one application into clear modules. It’s still a learning project. I’ll add examples here as I have working features to show.",
-        ],
-      },
+    heading: "An earlier Python learning project.",
+    introduction: [
+      "I used this project to practise Python, object-oriented design and Git with infrastructure problems as the starting point. The project is paused while I prioritise Hack The Box Academy.",
     ],
+    sections: [],
   },
 };

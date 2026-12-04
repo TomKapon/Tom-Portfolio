@@ -1,6 +1,21 @@
 import { notFound } from "next/navigation";
 import { categoryLabels, findProject, projects } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
+import { dnsAccount } from "../../../content/portfolio-copy";
+import { snapshotNote, uncertainties } from "../../../content/homelab";
+import { profile } from "../../../content/profile";
+import {
+  HomelabInventory,
+  PhysicalInventory,
+} from "../../../features/diagrams/homelab-inventory";
+import {
+  homeNetwork,
+  homeNarrow,
+  homeWide,
+  servicesLayout,
+  servicesNarrow,
+  serviceView,
+} from "../../../features/diagrams/lab-views";
 import { caseStudies } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import {
@@ -63,39 +78,104 @@ export default async function CaseStudyPage({ params }: Props) {
           </aside>
         )}
       </header>
+      {homelab && (
+        <section className="case-overview" id="dns-troubleshooting">
+          <h2>Checking a DNS fix.</h2>
+          <p>{dnsAccount}</p>
+        </section>
+      )}
       <section className="case-overview">
         <div>
           <p className="eyebrow">Overview</p>
           <h2>{caseStudy.heading}</h2>
         </div>
-        <p>{caseStudy.introduction}</p>
+        <div>
+          {caseStudy.introduction.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
       </section>
       {homelab && (
         <>
-          <section className="case-diagram" aria-labelledby="topology-title">
-            <h2 id="topology-title">Verified logical topology</h2>
+          <nav className="diagram-jumps" aria-label="Homelab views">
+            <a href="#home-network">Home network</a>
+            <a href="#topology">Proxmox topology</a>
+            <a href="#services">Services by machine</a>
+            <a href="#publishing">Publishing and observability</a>
+          </nav>
+          <section
+            className="case-diagram"
+            id="home-network"
+            aria-labelledby="home-network-title"
+          >
+            <h2 id="home-network-title">Home network</h2>
+            <p className="audit-date">{snapshotNote}</p>
+            <DiagramFigure
+              diagram={homeNetwork}
+              layout={homeWide}
+              mobile={homeNarrow}
+            />
+            <PhysicalInventory />
+          </section>
+          <section
+            className="case-diagram"
+            id="topology"
+            aria-labelledby="topology-title"
+          >
+            <h2 id="topology-title">Proxmox topology</h2>
             <DiagramFigure
               diagram={detailed}
               layout={detailedLayout}
               mobile={detailedNarrow}
               interactive
+              inventoryLinks
               note={`Inventory / ${auditedOn}`}
             />
           </section>
-          <div className="case-diagram-grid">
+          <section
+            className="case-diagram"
+            id="services"
+            aria-labelledby="services-title"
+          >
+            <h2 id="services-title">Services by machine</h2>
+            <HomelabInventory />
             <DiagramFigure
-              diagram={publishing}
-              layout={publishingLayout}
-              mobile={publishingNarrow}
-              note="Request paths and identity"
+              diagram={serviceView}
+              layout={servicesLayout}
+              mobile={servicesNarrow}
             />
-            <DiagramFigure
-              diagram={observability}
-              layout={observabilityLayout}
-              mobile={observabilityNarrow}
-              note="Metrics and availability"
-            />
-          </div>
+          </section>
+          <section
+            className="case-diagram"
+            id="publishing"
+            aria-labelledby="publishing-title"
+          >
+            <h2 id="publishing-title">Publishing and observability</h2>
+            <div className="case-diagram-grid">
+              <DiagramFigure
+                diagram={publishing}
+                layout={publishingLayout}
+                mobile={publishingNarrow}
+                note="Request paths and identity"
+              />
+              <DiagramFigure
+                diagram={observability}
+                layout={observabilityLayout}
+                mobile={observabilityNarrow}
+                note="Metrics and availability"
+              />
+            </div>
+            <details className="inventory-card">
+              <summary>
+                <strong>Unverified and historical details</strong>
+              </summary>
+              <ul className="uncertainty-list">
+                {uncertainties.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
+          </section>
         </>
       )}
       {delivery && (
@@ -120,6 +200,46 @@ export default async function CaseStudyPage({ params }: Props) {
               );
             })}
           </dl>
+          <ul className="evidence-links">
+            <li>
+              <TextLink
+                href={`${profile.repository}/blob/development/.github/workflows/ci.yml`}
+              >
+                Validation workflow
+              </TextLink>
+            </li>
+            <li>
+              <TextLink
+                href={`${profile.repository}/blob/development/.github/workflows/browser.yml`}
+              >
+                Browser and runtime workflow
+              </TextLink>
+            </li>
+            <li>
+              <TextLink
+                href={`${profile.repository}/blob/development/.github/workflows/security.yml`}
+              >
+                Security workflow
+              </TextLink>
+            </li>
+            <li>
+              <TextLink
+                href={`${profile.repository}/blob/development/.github/workflows/preview.yml`}
+              >
+                Preview workflow
+              </TextLink>
+            </li>
+            <li>
+              <TextLink href={`${profile.repository}/actions/runs/47317915273`}>
+                Completed pull request checks
+              </TextLink>
+            </li>
+            <li>
+              <TextLink href={profile.repository}>
+                Portfolio repository
+              </TextLink>
+            </li>
+          </ul>
         </section>
       )}
       <div className="case-narrative">

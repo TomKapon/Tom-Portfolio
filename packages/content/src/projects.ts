@@ -19,7 +19,7 @@ export const projects = [
     title: "Infrastructure & Security Homelab",
     category: "infrastructure",
     summary:
-      "My own Linux lab, where I run services, work through network problems and test changes across production, DMZ and staging networks.",
+      "A DNS troubleshooting account and the dated inventory of my Proxmox homelab, with nine guests across the Home LAN, production, DMZ and staging.",
     technologies: [
       "Proxmox",
       "OPNsense",
@@ -34,7 +34,7 @@ export const projects = [
     title: "Portfolio CI/CD & Testing",
     category: "software",
     summary:
-      "The code behind this portfolio: a Next.js site, an Express API and automated checks for the changes I make.",
+      "A Next.js site and Express API with GitHub Actions for testing, security checks, production builds and preview verification.",
     technologies: [
       "Next.js",
       "TypeScript",
@@ -49,7 +49,7 @@ export const projects = [
     title: "Platform Incident Lab",
     category: "learning",
     summary:
-      "A project I’m using to learn Python and practise software design through infrastructure problems. Still in progress.",
+      "An earlier project for practising Python, object-oriented design and Git. Paused while I prioritise Hack The Box Academy.",
     technologies: ["Python", "Git", "Object-oriented programming"],
   },
 ] as const satisfies readonly Project[];

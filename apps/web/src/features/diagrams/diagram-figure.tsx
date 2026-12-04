@@ -8,12 +8,14 @@ export function DiagramFigure({
   layout,
   mobile,
   interactive = false,
+  inventoryLinks = false,
   note,
 }: {
   diagram: Diagram;
   layout: DiagramLayout;
   mobile?: DiagramLayout;
   interactive?: boolean;
+  inventoryLinks?: boolean;
   note?: string;
 }) {
   const relations = [
@@ -25,8 +27,14 @@ export function DiagramFigure({
         <span>{diagram.title}</span>
         {note && <span>{note}</span>}
       </figcaption>
-      {interactive ? (
-        <DiagramControls diagram={diagram} layout={layout} mobile={mobile} />
+      {interactive || diagram.flows?.length ? (
+        <DiagramControls
+          diagram={diagram}
+          layout={layout}
+          mobile={mobile}
+          interactive={interactive}
+          inventoryLinks={inventoryLinks}
+        />
       ) : mobile ? (
         <div
           className="diagram-responsive"

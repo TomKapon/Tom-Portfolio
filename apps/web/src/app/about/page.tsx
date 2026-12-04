@@ -1,5 +1,6 @@
 import { TextLink } from "../../components/editorial";
-import { experience, profile } from "../../content/profile";
+import { experience } from "../../content/profile";
+import { backgroundCopy } from "../../content/portfolio-copy";
 import { pageMetadata } from "../../lib/seo";
 
 export const metadata = pageMetadata(
@@ -13,13 +14,12 @@ export default function AboutPage() {
     <div className="shell interior">
       <header className="page-intro">
         <p className="eyebrow">About Tom Kapon</p>
-        <h1>How I got here.</h1>
-        <p>{profile.introduction}</p>
+        <h1>My background.</h1>
       </header>
       <section className="case-overview about-context">
-        <h2>My background and current focus</h2>
+        <h2>Development and IT support</h2>
         <div>
-          {profile.about.map((paragraph) => (
+          {backgroundCopy.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
         </div>

@@ -1,12 +1,21 @@
 import { getImageProps } from "next/image";
 import Link from "next/link";
-import { Code2, Cpu, Shield, Workflow } from "lucide-react";
 import { projects } from "@portfolio/content";
 import { Metrics, PrimaryLink, TextLink } from "../components/editorial";
-import { aiApplications, professionalPath, profile } from "../content/profile";
+import { profile } from "../content/profile";
+import {
+  aiCopy,
+  backgroundCopy,
+  deliveryCopy,
+  dnsAccount,
+  heroCopy,
+  labIntroduction,
+  studyCopy,
+  studyStatus,
+} from "../content/portfolio-copy";
+import { snapshotNote } from "../content/homelab";
 import { DiagramFigure } from "../features/diagrams/diagram-figure";
 import {
-  auditedOn,
   overview,
   overviewNarrow,
   overviewWide,
@@ -20,13 +29,6 @@ import {
 
 const [homelab, delivery] = projects;
 const mobileHeroOrbit = "/editorial/hero-orbit-mobile.svg";
-const interests = [
-  [Code2, "Software engineering"],
-  [Cpu, "Infrastructure engineering"],
-  [Shield, "Cybersecurity"],
-  [Workflow, "AI-assisted engineering"],
-] as const;
-
 function Hero() {
   const { props: portrait } = getImageProps({
     src: "/editorial/portrait.png",
@@ -89,37 +91,34 @@ function Hero() {
         <div className="shell hero-inner">
           <div className="hero-copy">
             <p className="eyebrow hero-eyebrow">
-              Software · Infrastructure · Security
+              DEVELOPMENT · LINUX · SECURITY
             </p>
             <h1 id="hero-title">{profile.name}</h1>
             <div className="hero-intro">
               <p className="hero-headline">
-                Software development,
-                <br />
-                <span>
-                  infrastructure &amp;
-                  <br /> cybersecurity.
-                </span>
+                Software development,{" "}
+                <span>Linux infrastructure &amp; DevSecOps.</span>
               </p>
-              <p className="hero-description">{profile.introduction}</p>
+              {heroCopy.map((paragraph) => (
+                <p className="hero-description" key={paragraph}>
+                  {paragraph}
+                </p>
+              ))}
               <div className="hero-actions">
-                <PrimaryLink href="#work">Explore my work</PrimaryLink>
-                <Link className="button button--quiet" href="#contact">
-                  Get in touch
+                <PrimaryLink href={`/projects/${homelab.slug}`}>
+                  Explore the homelab
+                </PrimaryLink>
+                <Link
+                  className="button button--quiet"
+                  href={`/projects/${delivery.slug}`}
+                >
+                  See how this site is tested
                 </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
-      <ul className="shell disciplines" aria-label="Technical focus">
-        {interests.map(([Icon, label]) => (
-          <li key={label}>
-            <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
-            {label}
-          </li>
-        ))}
-      </ul>
     </>
   );
 }
@@ -131,10 +130,20 @@ export default function Homepage() {
       <section
         className="shell work-section"
         id="work"
-        aria-labelledby="work-title"
+        aria-labelledby="dns-title"
       >
-        <p className="eyebrow">Selected work</p>
-        <h2 id="work-title">What I’m building and learning.</h2>
+        <div className="section-split">
+          <h2 id="dns-title">Checking a DNS fix.</h2>
+          <div>
+            <p>{dnsAccount}</p>
+            <TextLink href={`/projects/${homelab.slug}#dns-troubleshooting`}>
+              Read the DNS account
+            </TextLink>
+          </div>
+        </div>
+      </section>
+
+      <section className="shell work-section" aria-labelledby="homelab-title">
         <div className="homelab-feature">
           <div className="overview-figure">
             <DiagramFigure
@@ -145,17 +154,17 @@ export default function Homepage() {
             />
           </div>
           <div className="feature-copy">
-            <p className="eyebrow">Infrastructure</p>
-            <h3>{homelab.title}</h3>
-            <p>{homelab.summary}</p>
-            <p className="feature-stack">{homelab.technologies.join(" · ")}</p>
-            <TextLink href={`/projects/${homelab.slug}`}>
-              Explore the homelab case study
+            <h2 id="homelab-title">The network and machines I run at home.</h2>
+            {labIntroduction.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <TextLink href={`/projects/${homelab.slug}#topology`}>
+              Explore the complete homelab
             </TextLink>
           </div>
         </div>
         <Metrics />
-        <p className="audit-date">Inventory audited {auditedOn}</p>
+        <p className="audit-date">{snapshotNote}</p>
       </section>
 
       <section
@@ -163,14 +172,11 @@ export default function Homepage() {
         aria-labelledby="delivery-title"
       >
         <div className="section-split">
+          <h2 id="delivery-title">The checks behind this portfolio.</h2>
           <div>
-            <p className="eyebrow">Software quality</p>
-            <h2 id="delivery-title">{delivery.title}</h2>
-          </div>
-          <div>
-            <p>{delivery.summary}</p>
+            <p>{deliveryCopy[0]}</p>
             <TextLink href={`/projects/${delivery.slug}`}>
-              View implementation
+              Explore the tests and workflow results
             </TextLink>
           </div>
         </div>
@@ -178,35 +184,28 @@ export default function Homepage() {
           diagram={pipeline}
           layout={pipelineWide}
           mobile={pipelineNarrow}
-          note="From a change to a release"
+          note="Example GitHub Actions run"
         />
       </section>
 
-      <section className="method-section" aria-labelledby="method-title">
-        <div className="shell method-inner">
-          <div className="method-intro">
-            <p className="eyebrow">Engineering practice</p>
-            <h2 id="method-title">How I use AI in my work.</h2>
-            <p>
-              I use AI to work through problems, compare approaches and draft
-              code or tests. For this portfolio, that included organizing the
-              homelab audit and exploring how to structure the web app and API.
-              I check the output against the code and the systems I run, then
-              decide what to keep.
-            </p>
-          </div>
+      <section
+        className="shell delivery-section study-section"
+        aria-labelledby="study-title"
+      >
+        <div className="section-split">
+          <h2 id="study-title">What I’m developing next.</h2>
           <div>
-            <DiagramFigure
-              diagram={method}
-              layout={methodWide}
-              mobile={methodNarrow}
-              note="Review and iteration"
-            />
-            <ul className="application-list">
-              {aiApplications.map((application) => (
-                <li key={application}>{application}</li>
+            {studyCopy.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <dl className="lane-list">
+              {studyStatus.map(([label, description]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{description}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </div>
         </div>
       </section>
@@ -216,30 +215,29 @@ export default function Homepage() {
         aria-labelledby="background-title"
       >
         <div className="shell background-inner">
+          <h2 id="background-title">My background.</h2>
           <div>
-            <p className="eyebrow">Professional background</p>
-            <h2 id="background-title">
-              From development
-              <br /> to infrastructure.
-            </h2>
-            <p>
-              Software development taught me how applications work. IT support
-              taught me how to investigate problems when they don’t. I’m
-              bringing both into my work with Linux and security.
-            </p>
-            <TextLink href="/about">More about my background</TextLink>
-          </div>
-          <ol className="timeline">
-            {professionalPath.map((entry) => (
-              <li key={entry.title}>
-                <p className="timeline-period">{entry.period}</p>
-                <div>
-                  <h3>{entry.title}</h3>
-                  <p>{entry.description}</p>
-                </div>
-              </li>
+            {backgroundCopy.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
             ))}
-          </ol>
+            <TextLink href="/about">See my experience by role</TextLink>
+          </div>
+        </div>
+      </section>
+
+      <section className="method-section" aria-labelledby="method-title">
+        <div className="shell method-inner">
+          <div className="method-intro">
+            <h2 id="method-title">How I use AI in the work.</h2>
+            {aiCopy.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+          <DiagramFigure
+            diagram={method}
+            layout={methodWide}
+            mobile={methodNarrow}
+          />
         </div>
       </section>
     </>

@@ -131,10 +131,34 @@
 .diagram-trace {
   stroke: #d6e9f3;
   stroke-width: 2.2;
-  stroke-dasharray: 3 97;
+  stroke-linecap: round;
+  stroke-dasharray: 12 88;
+  stroke-width: 4;
+  animation: diagram-signal 2.2s linear both paused;
 }
-.diagram-viewer[data-in-view] .diagram-trace {
-  animation-duration: 6s;
+[data-playing] .diagram-trace {
+  animation-play-state: running;
+}
+.diagram-connection[data-flow-step] {
+  opacity: 1;
+}
+.diagram-connection[data-flow-step] .diagram-line {
+  stroke: #f2c88d;
+  stroke-width: 2.25;
+}
+.diagram-connection[data-kind="virtual-attachment"] .diagram-line,
+.diagram-connection[data-kind="hosting"] .diagram-line {
+  stroke-width: 1;
+}
+@keyframes diagram-signal {
+  from {
+    stroke-dashoffset: 12;
+    opacity: 0.95;
+  }
+  to {
+    stroke-dashoffset: -100;
+    opacity: 0.95;
+  }
 }
 .diagram-legend {
   padding: 0.8rem 1rem;
@@ -234,24 +258,9 @@
 .diagram-dialog .diagram-responsive {
   container-type: inline-size;
 }
-@container (max-width: 1000px) {
-  .diagram-responsive[data-wide="large"] > .diagram-desktop {
-    display: none;
-  }
-  .diagram-responsive[data-wide="large"] > .diagram-mobile {
-    display: block;
-    max-width: 440px;
-    margin-inline: auto;
-  }
-}
-@container (max-width: 800px) {
-  .diagram-responsive[data-wide="medium"] > .diagram-desktop {
-    display: none;
-  }
-  .diagram-responsive[data-wide="medium"] > .diagram-mobile {
-    display: block;
-    max-width: 440px;
-    margin-inline: auto;
+@container (min-width: 741px) and (max-width: 1020px) {
+  .diagram-responsive[data-wide="large"] > .diagram-desktop .diagram-svg {
+    min-width: 1000px;
   }
 }
 @container (max-width: 740px) {
@@ -283,4 +292,107 @@
 }
 .case-diagram-grid {
   grid-template-columns: 1fr;
+}
+
+.flow-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid #354554;
+  color: #e5edf4;
+  font-size: 0.92rem;
+}
+.flow-controls select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #698194;
+  border-radius: 5px;
+  color: #e6edf2;
+  background: #1e303d;
+  font: inherit;
+  padding-inline: 0.5rem;
+}
+.flow-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.flow-step {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.flow-controls details {
+  flex: 1 0 100%;
+}
+.flow-controls summary {
+  cursor: pointer;
+  padding-block: 0.4rem;
+}
+.diagram-selection a,
+.inventory a {
+  color: #efd7b0;
+  text-decoration: underline;
+}
+.inventory {
+  margin-block: 1.25rem 2rem;
+}
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem;
+  align-items: start;
+}
+.inventory-card {
+  background: #14212c;
+  border: 1px solid #405463;
+  border-radius: 5px;
+}
+.inventory-card:target {
+  border-color: #f2c88d;
+}
+.inventory-card summary {
+  cursor: pointer;
+  padding: 0.9rem 1rem;
+  color: #edf3f7;
+}
+.inventory-card summary span {
+  display: block;
+  margin-block-start: 0.35rem;
+  color: #c3d1dc;
+  font-size: 0.9rem;
+}
+.inventory-card-body {
+  padding: 0 1rem 1rem;
+  color: #c3d1dc;
+}
+.inventory-card-body dd {
+  margin: 0 0 0.65rem;
+}
+.inventory-card-body dt {
+  color: #edf3f7;
+  font-weight: 650;
+}
+.inventory-services {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.inventory-services li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  color: #edf3f7;
+}
+.inventory-services small {
+  color: #c3d1dc;
+  align-self: center;
+}
+@media (max-width: 680px) {
+  .inventory-grid {
+    grid-template-columns: 1fr;
+  }
 }

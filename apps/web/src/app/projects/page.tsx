@@ -15,8 +15,8 @@ export default function ProjectsPage() {
         <p className="eyebrow">Selected work</p>
         <h1>Projects.</h1>
         <p>
-          Infrastructure I run, software I maintain and the projects I use to
-          learn.
+          DNS troubleshooting and infrastructure in my Proxmox lab, the delivery
+          checks for this portfolio, and an earlier Python project.
         </p>
       </header>
       <div className="project-list">

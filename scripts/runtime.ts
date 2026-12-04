@@ -61,12 +61,13 @@ export async function checkWeb(
     "Homepage GitHub profile link",
   );
   assert.match(home, /Homelab logical map/);
-  assert.match(home, /Software · Infrastructure · Security/);
+  assert.match(home, /Checking a DNS fix/);
+  assert.match(home, /DEVELOPMENT · LINUX · SECURITY/);
 
   for (const [path, pattern] of [
-    ["/about", /How I got here/],
+    ["/about", /My background/],
     ["/projects", /Platform Incident Lab/],
-    ["/projects/infrastructure-security-homelab", /Verified logical topology/],
+    ["/projects/infrastructure-security-homelab", /Services by machine/],
     ["/projects/portfolio-ci-cd-testing", /How changes are verified/],
     ["/sitemap.xml", /infrastructure-security-homelab/],
   ] as const) {

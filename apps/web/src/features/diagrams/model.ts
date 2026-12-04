@@ -18,20 +18,44 @@ export interface Entity {
   kind: Kind;
   detail: string;
   subtitle?: string;
+  guestId?: string;
 }
 export type Point = readonly [x: number, y: number];
+export type ConnectionKind =
+  | "physical-uplink"
+  | "virtual-attachment"
+  | "hosting"
+  | "routed"
+  | "recorded-forwarding"
+  | "service-dependency"
+  | "dns-control"
+  | "monitoring"
+  | "identity";
+
+export interface FlowStep {
+  text: string;
+  links: readonly (readonly [from: string, to: string])[];
+}
+
+export interface IllustrativeFlow {
+  label: string;
+  steps: readonly FlowStep[];
+}
+
 export interface Edge {
   from: string;
   to: string;
   relation?: Relation;
   label?: string;
   direction?: "forward" | "none";
+  kind?: ConnectionKind;
 }
 export interface Diagram {
   title: string;
   description: string;
   entities: Readonly<Record<string, Entity>>;
   edges: readonly Edge[];
+  flows?: readonly IllustrativeFlow[];
 }
 export interface Box {
   x: number;
@@ -113,4 +137,8 @@ export function textLines(text: string, width: number, fontSize: number) {
   }
   if (line) lines.push(line);
   return lines;
+}
+
+export function flowStep(text: string, ...links: FlowStep["links"]): FlowStep {
+  return { text, links };
 }

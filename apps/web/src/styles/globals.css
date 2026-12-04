@@ -362,7 +362,7 @@ main,
 }
 .metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 1.25rem;
 }
 .metrics > div {
@@ -823,33 +823,7 @@ main,
   stroke-width: 2.6;
   stroke-dasharray: 4 96;
 }
-.diagram-viewer[data-in-view] .diagram-trace {
-  animation: signal 3.7s linear infinite;
-}
-@supports (animation-timeline: view()) {
-  .diagram-desktop .diagram-trace,
-  .diagram-mobile .diagram-trace {
-    animation: signal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 72%;
-  }
-}
-@keyframes signal {
-  0% {
-    stroke-dashoffset: 4;
-    opacity: 0;
-  }
-  14% {
-    opacity: 0.85;
-  }
-  74% {
-    opacity: 0.85;
-  }
-  100% {
-    stroke-dashoffset: -100;
-    opacity: 0;
-  }
-}
+
 .diagram-legend {
   display: flex;
   gap: 0.35rem 0.85rem;
@@ -1180,5 +1154,60 @@ main,
   }
   .diagram-trace {
     opacity: 0;
+  }
+}
+
+.hero-headline {
+  max-width: 16ch;
+}
+.hero-description + .hero-description {
+  margin-top: 0.85rem;
+}
+.hero-actions {
+  flex-wrap: wrap;
+}
+.source-links {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.study-section .lane-list {
+  grid-template-columns: 1fr;
+}
+.study-section p + p,
+.case-overview p + p {
+  margin-top: 0.85rem;
+}
+.diagram-jumps,
+.evidence-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.3rem;
+}
+.diagram-jumps {
+  margin-block: 1.2rem;
+}
+.diagram-jumps a {
+  color: #dedff0;
+  text-decoration: underline;
+  padding-block: 0.55rem;
+}
+.uncertainty-list {
+  margin: 0 1rem 1rem 2rem;
+  color: #c3d1dc;
+}
+.uncertainty-list li + li {
+  margin-top: 0.45rem;
+}
+@media (max-width: 700px) {
+  .hero-headline {
+    max-width: 19ch;
+  }
+  .hero-intro {
+    margin-top: clamp(305px, 92vw, 470px);
+  }
+  .hero-actions {
+    align-items: flex-start;
   }
 }

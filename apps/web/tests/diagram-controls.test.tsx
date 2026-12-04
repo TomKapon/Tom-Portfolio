@@ -1,14 +1,36 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiagramControls } from "../src/features/diagrams/diagram-controls";
 import {
   detailed,
   detailedLayout,
 } from "../src/features/diagrams/infrastructure";
+import {
+  serviceView,
+  servicesLayout,
+} from "../src/features/diagrams/lab-views";
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: true,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("interactive topology", () => {
   it("finds a component from the selector and returns to the whole topology", async () => {
@@ -16,7 +38,7 @@ describe("interactive topology", () => {
     render(<DiagramControls diagram={detailed} layout={detailedLayout} />);
     const finder = screen.getByRole("combobox", { name: "Find a component" });
     const firewall = screen.getByRole("button", {
-      name: "OPNsense Virtual firewall",
+      name: /^OPNsense VM 104/,
     });
     await user.selectOptions(finder, "firewall");
     expect(firewall).toHaveAttribute("aria-pressed", "true");
@@ -32,20 +54,20 @@ describe("interactive topology", () => {
     const user = userEvent.setup();
     render(<DiagramControls diagram={detailed} layout={detailedLayout} />);
     const topology = screen.getByRole("region", {
-      name: "Scrollable topology",
+      name: "Scrollable Proxmox topology",
     });
     const firewall = within(topology).getByRole("button", {
-      name: "OPNsense Virtual firewall",
+      name: /^OPNsense VM 104/,
     });
     expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
     firewall.focus();
     await user.keyboard(" ");
     expect(firewall).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(topology).getByRole("button", { name: /^Production / }),
+      within(topology).getByRole("button", { name: /^vmbr1 / }),
     ).toHaveAttribute("data-adjacent", "true");
     expect(
-      screen.getByText(/Routes production, DMZ and staging/),
+      screen.getByText(/All four interfaces belong to this VM/),
     ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Reset" }));
     expect(firewall).toHaveAttribute("aria-pressed", "false");
@@ -81,5 +103,121 @@ describe("interactive topology", () => {
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     await user.click(select);
     expect(select).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("illustrative flow controls", () => {
+  it("steps through inspected dependencies without markers under reduced motion", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DiagramControls
+        diagram={serviceView}
+        layout={servicesLayout}
+        interactive={false}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Play" }),
+    ).not.toBeInTheDocument();
+    expect(container.querySelector(".diagram-trace")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Illustrative flow"), "1");
+    expect(container.querySelector(".flow-step")).toHaveTextContent(
+      /dependency was inspected before VM 101/,
+    );
+    await user.click(screen.getByRole("button", { name: "Next step" }));
+    expect(container.querySelector(".flow-step")).toHaveTextContent(
+      /uses its own PostgreSQL/,
+    );
+    expect(screen.getByRole("button", { name: "Next step" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Previous step" }));
+    expect(
+      screen.getByRole("button", { name: "Previous step" }),
+    ).toBeDisabled();
+    expect(container.querySelector(".diagram-trace")).toBeNull();
+  });
+
+  it("starts, pauses, finishes, and replays a normal-motion example", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    let observe: (value: boolean) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(
+          callback: (entries: { isIntersecting: boolean }[]) => void,
+        ) {
+          observe = (isIntersecting) => callback([{ isIntersecting }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { container } = render(
+      <DiagramControls
+        diagram={serviceView}
+        layout={servicesLayout}
+        interactive={false}
+      />,
+    );
+    const plot = screen.getByRole("region", {
+      name: "Scrollable Services by machine",
+    });
+    act(() => observe(true));
+    await waitFor(() => expect(plot).toHaveAttribute("data-playing"));
+    await user.click(screen.getByRole("button", { name: "Pause" }));
+    expect(plot).not.toHaveAttribute("data-playing");
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    expect(plot).toHaveAttribute("data-playing");
+
+    function finishMarker() {
+      const marker = container.querySelector(".diagram-trace");
+      if (!marker)
+        throw new Error("Expected a marker for the current flow step.");
+      // JSDOM exposes the prefixed style property, but omits AnimationEvent.
+      fireEvent(marker, new Event("webkitAnimationEnd", { bubbles: true }));
+    }
+    finishMarker();
+    expect(container.querySelector(".flow-step")).toHaveTextContent(
+      /worker uses the same database/,
+    );
+    finishMarker();
+    expect(container.querySelector(".diagram-trace")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    expect(container.querySelector(".flow-step")).toHaveTextContent(
+      /server uses its PostgreSQL/,
+    );
+    await user.click(screen.getByRole("button", { name: "Replay" }));
+    act(() => observe(false));
+    expect(plot).not.toHaveAttribute("data-playing");
+  });
+
+  it("finds the canonical machine referenced by the inventory link", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <DiagramControls
+        diagram={detailed}
+        layout={detailedLayout}
+        inventoryLinks
+      />,
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Find a component"),
+      "development",
+    );
+    expect(
+      screen.getByRole("link", { name: "View machine services" }),
+    ).toHaveAttribute("href", "#inventory-vm-101");
+    const select = container.querySelector("select");
+    if (!select) throw new Error("Expected a component selector.");
+    select.scrollIntoView = vi.fn();
+    window.history.replaceState(null, "", "#topology-vm-102");
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(select).toHaveValue("deployment");
+    expect(select).toHaveFocus();
+    window.history.replaceState(null, "", "/");
   });
 });

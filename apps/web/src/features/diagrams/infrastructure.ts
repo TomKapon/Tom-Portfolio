@@ -1,12 +1,22 @@
 import type { Diagram, DiagramLayout } from "./model";
 
-export const auditedOn = "3 December 2026";
-export const inventory = [
-  ["8", "Virtual machines"],
-  ["1", "LXC container"],
-  ["4", "Virtual bridges"],
-  ["3", "Lab networks"],
-] as const;
+import { bridges, guests } from "../../content/homelab";
+import { flowStep } from "./model";
+import type { Entity } from "./model";
+export { auditedOn, inventory } from "../../content/homelab";
+
+function guestEntity(id: string, kind: Entity["kind"]): Entity {
+  const guest = guests.find((item) => item.id === id);
+  if (!guest) throw new Error(`Missing homelab guest ${id}.`);
+  const number = id.slice(3);
+  return {
+    label: guest.name,
+    kind,
+    guestId: id,
+    subtitle: `${guest.type === "LXC" ? "CT" : guest.type} ${number} · ${guest.os}`,
+    detail: `${guest.runtime}. ${guest.note}`,
+  };
+}
 
 export const overview: Diagram = {
   title: "Homelab logical map",
@@ -63,10 +73,10 @@ export const overview: Diagram = {
     },
     dns: {
       label: "AWS Route 53",
-      subtitle: "Domain management",
+      subtitle: "Hosted zone recorded",
       kind: "cloud",
       detail:
-        "External domain management is shown as a separate role. A registrar is not an inline hop in application traffic.",
+        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
     },
     cloudflare: {
       label: "Cloudflare",
@@ -90,6 +100,25 @@ export const overview: Diagram = {
         "Vercel hosts the portfolio outside the homelab. The web application and API have separate deployment projects.",
     },
   },
+  flows: [
+    {
+      label: "Example production outbound route",
+      steps: [
+        flowStep("A production guest sends traffic to its OPNsense gateway.", [
+          "production",
+          "firewall",
+        ]),
+        flowStep(
+          "If the configured rules allow it, OPNsense sends it out over vmbr0.",
+          ["firewall", "bridge"],
+        ),
+        flowStep(
+          "The home router is the upstream gateway. This is an illustrative route.",
+          ["bridge", "mikrotik"],
+        ),
+      ],
+    },
+  ],
   edges: [
     {
       from: "fiber",
@@ -446,9 +475,9 @@ export const overviewNarrow: DiagramLayout = {
 };
 
 export const detailed: Diagram = {
-  title: "Verified logical topology",
+  title: "Proxmox topology",
   description:
-    "The physical MikroTik router and switch connect the home network to the Proxmox host through one uplink. The ASUS access point and CachyOS workstation are recorded inventory with no inferred port attachments. The home LAN bridge carries management, Plex and OPNsense WAN. OPNsense routes five production VMs, a DMZ reverse proxy VM and a RHEL staging VM. Together with the firewall this is eight VMs and one container. External domain, DNS and delivery systems have their own layer. The dashed Cloudflare relationship identifies an unverified publishing path, not a measured traffic route.",
+    "One physical uplink reaches vmbr0. Management and Plex share that bridge with the WAN interface of OPNsense VM 104. Its remaining interfaces attach to production, DMZ and staging. The Proxmox grouping shows all nine guests. Exact physical cabling and the complete internet ingress path were not established.",
   entities: {
     fiber: {
       label: "Internet / fiber",
@@ -467,8 +496,7 @@ export const detailed: Diagram = {
       label: "MikroTik switch",
       subtitle: "Physical switching",
       kind: "switch",
-      detail:
-        "The switch connects the home LAN to the Proxmox host through one physical uplink.",
+      detail: "Home switching. Exact switch ports and cables are unverified.",
     },
     wifi: {
       label: "ASUS access point",
@@ -485,7 +513,7 @@ export const detailed: Diagram = {
         "My administration workstation is part of the physical inventory. Its connection to a particular switch port or wireless network is not mapped here.",
     },
     bridge: {
-      label: "Home LAN bridge",
+      label: "vmbr0",
       subtitle: "Management · Plex · WAN",
       kind: "switch",
       detail:
@@ -497,100 +525,48 @@ export const detailed: Diagram = {
       kind: "server",
       detail: "The host’s management plane is on the home LAN bridge.",
     },
-    plex: {
-      label: "Plex",
-      subtitle: "Linux container",
-      kind: "server",
-      detail: "The Plex LXC is attached to the home LAN bridge.",
-    },
+    plex: guestEntity("ct-115", "server"),
     wan: {
-      label: "OPNsense WAN",
-      subtitle: "Virtual interface",
+      label: bridges.vmbr0.nic,
+      subtitle: "OPNsense VM 104",
       kind: "router",
       detail: "OPNsense attaches its WAN interface to the home LAN bridge.",
     },
-    firewall: {
-      label: "OPNsense",
-      subtitle: "Virtual firewall",
-      kind: "firewall",
-      detail:
-        "Routes production, DMZ and staging. Provides NAT, packet filtering, DHCP and DNS. The inventory records these connections; it does not establish the effectiveness of every firewall rule.",
-    },
+    firewall: guestEntity("vm-104", "firewall"),
     production: {
-      label: "Production",
-      subtitle: "Linux services · identity",
+      label: "vmbr1",
+      subtitle: bridges.vmbr1.label,
       kind: "zone",
       detail:
         "Five virtual machines provide deployment, development, practice, application and monitoring environments.",
     },
     dmz: {
-      label: "DMZ",
-      subtitle: "Reverse proxy network",
+      label: "vmbr2DMZ",
+      subtitle: bridges.vmbr2DMZ.label,
       kind: "zone",
       detail:
         "The DMZ contains an Ubuntu reverse proxy with Traefik, cloudflared and Node Exporter.",
     },
     staging: {
-      label: "Staging",
-      subtitle: "RHEL environment",
+      label: "vmbr3",
+      subtitle: bridges.vmbr3.label,
       kind: "zone",
       detail:
         "A dedicated RHEL workload is attached to its own routed virtual network.",
     },
-    deployment: {
-      label: "Deployment Ubuntu",
-      subtitle: "Authentik · Grafana · Uptime Kuma",
-      kind: "server",
-      detail:
-        "The deployment environment runs Authentik, Grafana and Uptime Kuma with PostgreSQL.",
-    },
-    development: {
-      label: "Development Ubuntu",
-      subtitle: "Development VM",
-      kind: "server",
-      detail:
-        "This development environment was stopped when the inventory was recorded.",
-    },
-    practice: {
-      label: "RHEL practice",
-      subtitle: "Linux administration",
-      kind: "terminal",
-      detail: "A RHEL environment for Linux administration practice.",
-    },
-    monitoring: {
-      label: "Monitoring Ubuntu",
-      subtitle: "Docker environment",
-      kind: "monitor",
-      detail:
-        "The monitoring VM appears in the inventory. Its presence does not establish which services are currently monitored.",
-    },
-    services: {
-      label: "RHEL services",
-      subtitle: "Linux applications · PostgreSQL",
-      kind: "database",
-      detail:
-        "The RHEL application environment contains Linux services, remote access services and PostgreSQL.",
-    },
-    proxy: {
-      label: "Ubuntu reverse proxy",
-      subtitle: "Traefik · cloudflared · Node Exporter",
-      kind: "server",
-      detail:
-        "Traefik, cloudflared and Node Exporter were observed on this DMZ workload. The complete external ingress path was not verified.",
-    },
-    rhel: {
-      label: "RHEL staging",
-      subtitle: "A separate environment",
-      kind: "terminal",
-      detail:
-        "A dedicated RHEL system for trying changes on a separate virtual network.",
-    },
+    deployment: guestEntity("vm-102", "server"),
+    development: guestEntity("vm-101", "server"),
+    practice: guestEntity("vm-105", "terminal"),
+    monitoring: guestEntity("vm-108", "monitor"),
+    services: guestEntity("vm-109", "database"),
+    proxy: guestEntity("vm-100", "server"),
+    rhel: guestEntity("vm-103", "terminal"),
     dns: {
       label: "AWS Route 53",
-      subtitle: "Domain management",
+      subtitle: "Hosted zone recorded",
       kind: "cloud",
       detail:
-        "External domain management is shown as a separate role. A registrar is not an inline hop in application traffic.",
+        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
     },
     cloudflare: {
       label: "Cloudflare",
@@ -614,6 +590,34 @@ export const detailed: Diagram = {
         "Vercel hosts the portfolio outside the homelab. The web application and API have separate deployment projects.",
     },
   },
+  flows: [
+    {
+      label: "Example production outbound route",
+      steps: [
+        flowStep(
+          "As an example, the Deployment Server sends traffic on vmbr1.",
+          ["deployment", "production"],
+        ),
+        flowStep(
+          "The example reaches the OPNsense production attachment through vtnet1. Rules determine whether it is forwarded.",
+          ["production", "firewall"],
+        ),
+        flowStep(
+          "For an allowed outbound request, the same VM uses its WAN interface.",
+          ["firewall", "wan"],
+        ),
+        flowStep("vtnet0 is attached to vmbr0, on the home LAN.", [
+          "wan",
+          "bridge",
+        ]),
+        flowStep(
+          "Traffic can continue towards the home gateway. The logical route does not identify specific switch ports.",
+          ["bridge", "switch"],
+          ["switch", "mikrotik"],
+        ),
+      ],
+    },
+  ],
   edges: [
     {
       from: "fiber",
@@ -624,94 +628,113 @@ export const detailed: Diagram = {
     {
       from: "mikrotik",
       to: "switch",
-      label: "Home network",
+      label: "Home LAN grouping",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "switch",
       to: "bridge",
-      label: "One physical uplink",
+      label: "One uplink to Home LAN",
+      kind: "physical-uplink",
       direction: "none",
     },
     {
       from: "bridge",
       to: "management",
       label: "Host management",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "bridge",
       to: "plex",
       label: "Container attachment",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "bridge",
       to: "wan",
-      label: "WAN attachment",
+      label: bridges.vmbr0.nic + " · attachment",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "wan",
       to: "firewall",
-      label: "Firewall VM",
+      label: "Interface on VM 104",
+      kind: "hosting",
       direction: "none",
     },
     {
       from: "firewall",
       to: "production",
-      label: "Routed network",
+      label: bridges.vmbr1.nic + " · attachment",
+      kind: "virtual-attachment",
+      direction: "none",
     },
     {
       from: "firewall",
       to: "dmz",
-      label: "Routed network",
+      label: bridges.vmbr2DMZ.nic + " · attachment",
+      kind: "virtual-attachment",
+      direction: "none",
     },
     {
       from: "firewall",
       to: "staging",
-      label: "Routed network",
+      label: bridges.vmbr3.nic + " · attachment",
+      kind: "virtual-attachment",
+      direction: "none",
     },
     {
       from: "production",
       to: "deployment",
       label: "Production VM",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "production",
       to: "development",
       label: "Production VM",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "production",
       to: "practice",
       label: "Production VM",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "production",
       to: "monitoring",
       label: "Production VM",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "production",
       to: "services",
       label: "Production VM",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "dmz",
       to: "proxy",
       label: "DMZ workload",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "staging",
       to: "rhel",
       label: "Staging workload",
+      kind: "virtual-attachment",
       direction: "none",
     },
     {
@@ -1417,14 +1440,14 @@ export const detailedNarrow: DiagramLayout = {
 export const publishing: Diagram = {
   title: "Service publishing",
   description:
-    "These are the publishing components and an illustrative request path, not a verified end-to-end route. Route 53 has a domain-management role; it is not a traffic hop. Cloudflare handles DNS and publishing. Direct transit through the MikroTik router and OPNsense, and the cloudflared tunnel handoff, remain unverified and are dashed. Traefik routes selected services. Authentik controls access to selected interfaces rather than every service.",
+    "These are the publishing components and an illustrative request path, not a verified end-to-end route. Route 53 has a domain-management role; it is not a traffic hop. Cloudflare handles DNS and publishing. The outer ingress and tunnel handoff remain dashed and unverified. The audit recorded OPNsense forwarding to Traefik. Tom reports Authentik protection for selected monitoring interfaces.",
   entities: {
     dns: {
       label: "AWS Route 53",
-      subtitle: "Domain management",
+      subtitle: "Hosted zone recorded",
       kind: "cloud",
       detail:
-        "External domain management is shown as a separate role. A registrar is not an inline hop in application traffic.",
+        "A hosted zone existed in Route 53. The reviewed domain delegated to Cloudflare at the time of the audit.",
     },
     cloudflare: {
       label: "Cloudflare",
@@ -1483,6 +1506,17 @@ export const publishing: Diagram = {
         "Authentik controls access to selected interfaces. The relationship represents access control, not a universal inline traffic hop.",
     },
   },
+  flows: [
+    {
+      label: "Recorded forwarding segment",
+      steps: [
+        flowStep(
+          "The 3 December audit recorded OPNsense forwarding to Traefik on VM 100. The outer internet ingress and service destinations were unverified.",
+          ["firewall", "traefik"],
+        ),
+      ],
+    },
+  ],
   edges: [
     {
       from: "dns",
@@ -1512,8 +1546,8 @@ export const publishing: Diagram = {
     {
       from: "firewall",
       to: "traefik",
-      label: "Forwarding unverified",
-      relation: "conceptual",
+      label: "WAN forwarding recorded",
+      kind: "recorded-forwarding",
     },
     {
       from: "cloudflare",
@@ -1530,12 +1564,15 @@ export const publishing: Diagram = {
     {
       from: "traefik",
       to: "apps",
-      label: "Selected services",
+      label: "Destinations unverified",
+      relation: "conceptual",
     },
     {
       from: "identity",
       to: "apps",
-      label: "Access control",
+      label: "Selected monitoring access · reported",
+      kind: "identity",
+      relation: "conceptual",
       direction: "none",
     },
   ],
@@ -1929,6 +1966,17 @@ export const observability: Diagram = {
         "Uptime Kuma was observed in production. Current check coverage was not established.",
     },
   },
+  flows: [
+    {
+      label: "Example availability check",
+      steps: [
+        flowStep(
+          "Uptime Kuma can check a selected workload. This is an example; the audit did not establish its exact targets.",
+          ["kuma", "workloads"],
+        ),
+      ],
+    },
+  ],
   edges: [
     {
       from: "workloads",

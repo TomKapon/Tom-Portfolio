@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
+import { siteDescription } from "../content/portfolio-copy";
 import { profile } from "../content/profile";
 import { pageMetadata, personStructuredData, siteOrigin } from "../lib/seo";
 import "../styles/globals.css";
@@ -35,7 +36,7 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
-  ...pageMetadata(profile.name, profile.introduction, "/"),
+  ...pageMetadata(profile.name, siteDescription, "/"),
 };
 
 export default async function RootLayout({

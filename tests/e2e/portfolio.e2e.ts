@@ -11,18 +11,15 @@ test("renders the portfolio and navigates to verified work and background", asyn
     page.getByRole("heading", { level: 1, name: "Tom Kapon" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Explore my work" }),
+    page.getByRole("link", { name: "Explore the homelab" }),
   ).toBeVisible();
   const portrait = page.locator(".portrait-image");
   await expect(portrait).toHaveJSProperty("complete", true);
   expect(
     await portrait.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(0);
-  await page.getByRole("link", { name: "Explore my work" }).click();
-  await expect(page).toHaveURL(/#work$/);
-  await page
-    .getByRole("link", { name: "Explore the homelab case study" })
-    .click();
+  await page.getByRole("link", { name: "Explore the homelab" }).click();
+  await expect(page).toHaveURL(/infrastructure-security-homelab$/);
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -36,11 +33,11 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
   await page
     .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Contact" })
+    .getByRole("link", { name: "Source" })
     .click();
   await expect(
-    page.locator("footer").getByRole("link", { name: "GitHub" }),
-  ).toHaveAttribute("href", "https://github.com/TomKapon");
+    page.locator("footer").getByRole("link", { name: "View the repository" }),
+  ).toHaveAttribute("href", "https://github.com/TomKapon/Tom-Portfolio");
   expect(pageErrors).toEqual([]);
 });
 
@@ -48,43 +45,42 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   page,
 }) => {
   await page.goto("/projects/infrastructure-security-homelab");
-  const topology = page.getByRole("region", {
-    name: "Scrollable topology",
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
     exact: true,
   });
   const node = topology.getByRole("button", {
-    name: "OPNsense Virtual firewall",
-    exact: true,
+    name: /^OPNsense VM 104/,
   });
   await node.focus();
   await page.keyboard.press("Enter");
   await expect(node).toHaveAttribute("aria-pressed", "true");
   await expect(
     page
-      .getByText("Routes production, DMZ and staging.", { exact: false })
+      .getByText("All four interfaces belong to this VM.", { exact: false })
       .filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(node).toHaveAttribute("aria-pressed", "false");
-  const expand = page.getByRole("button", { name: "Expand", exact: true });
+  const expand = page
+    .locator("#topology")
+    .getByRole("button", { name: "Expand", exact: true });
   await expand.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("heading", { name: "Verified logical topology" }),
+    dialog.getByRole("heading", { name: "Proxmox topology" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(expand).toBeFocused();
   await page
+    .locator("#topology")
     .getByText("Read diagram description", { exact: true })
-    .first()
     .click();
-  await expect(
-    page.getByText("The Plex LXC is attached to the home LAN bridge.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.locator("#topology .diagram-relationships")).toContainText(
+    "Plex.",
+  );
 });
 
 test("fits mobile, offers touch-sized navigation and honors reduced motion", async ({
@@ -104,12 +100,12 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  const animations = await page
-    .locator(".diagram-trace")
-    .evaluateAll((paths) =>
-      paths.map((path) => getComputedStyle(path).animationName),
-    );
-  expect(new Set(animations)).toEqual(new Set(["none"]));
+  await expect(page.locator(".diagram-trace")).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-diagram="Homelab logical map"]')
+      .getByText("Illustrative flow"),
+  ).toBeVisible();
   await primary.getByRole("link", { name: "Work" }).click();
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
 });
@@ -125,7 +121,7 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
   ).toBeLessThanOrEqual(390);
 
   const plots = page.locator(".diagram-svg:visible");
-  expect(await plots.count()).toBe(3);
+  expect(await plots.count()).toBe(5);
   const sizing = await plots.evaluateAll((elements) =>
     elements.map((element) => {
       const svg = element as SVGSVGElement;
@@ -146,19 +142,22 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
     expect(plot.labelSize).toBeGreaterThanOrEqual(13.5);
   }
 
-  const topology = page.getByRole("region", {
-    name: "Scrollable topology",
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
     exact: true,
   });
   const production = topology.getByRole("button", {
-    name: /^Production /,
+    name: /^vmbr1 /,
   });
   await production.click();
   await expect(production).toHaveAttribute("aria-pressed", "true");
   await expect(
     topology.locator(".diagram-edge-label:visible").first(),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await page
+    .locator("#topology")
+    .getByRole("button", { name: "Reset", exact: true })
+    .click();
   await expect(production).toHaveAttribute("aria-pressed", "false");
 });
 

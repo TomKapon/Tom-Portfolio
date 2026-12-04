@@ -14,7 +14,7 @@ import {
   Terminal,
 } from "lucide-react";
 import { connectedIds, connectionPath, textLines } from "./model";
-import type { Diagram, DiagramLayout, Kind } from "./model";
+import type { Diagram, DiagramLayout, FlowStep, Kind } from "./model";
 
 const icons = {
   internet: Globe,
@@ -37,6 +37,10 @@ interface PlotProps {
   layout: DiagramLayout;
   selected?: string | null;
   onSelect?: (id: string) => void;
+  step?: FlowStep;
+  marker?: boolean;
+  playbackKey?: string;
+  onStepEnd?: () => void;
 }
 
 export function DiagramPlot({
@@ -44,6 +48,10 @@ export function DiagramPlot({
   layout,
   selected = null,
   onSelect,
+  step,
+  marker,
+  playbackKey,
+  onStepEnd,
 }: PlotProps) {
   const id = useId();
   const neighbors = connectedIds(diagram.edges, selected);
@@ -108,6 +116,13 @@ export function DiagramPlot({
         if (!route) return null;
         const d = connectionPath(route);
         const active = selected === edge.from || selected === edge.to;
+        const link =
+          step?.links.findIndex(
+            ([from, to]) =>
+              (from === edge.from && to === edge.to) ||
+              (to === edge.from && from === edge.to),
+          ) ?? -1;
+        const reverse = link >= 0 && step?.links[link][0] !== edge.from;
         return (
           <g
             key={`${edge.from}-${edge.to}`}
@@ -115,6 +130,8 @@ export function DiagramPlot({
             className="diagram-connection"
             data-relation={edge.relation ?? "verified"}
             data-active={active || undefined}
+            data-flow-step={link >= 0 || undefined}
+            data-kind={edge.kind}
             data-dimmed={(!!selected && !active) || undefined}
           >
             <path
@@ -124,8 +141,14 @@ export function DiagramPlot({
                 edge.direction === "none" ? undefined : `url(#${id}-arrow)`
               }
             />
-            {(edge.relation === undefined || edge.relation === "verified") && (
-              <path d={d} className="diagram-trace" pathLength="100" />
+            {link >= 0 && marker && (
+              <path
+                key={playbackKey}
+                d={reverse ? connectionPath(route.toReversed()) : d}
+                className="diagram-trace"
+                pathLength="100"
+                onAnimationEnd={link === 0 ? onStepEnd : undefined}
+              />
             )}
           </g>
         );
