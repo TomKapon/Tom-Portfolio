@@ -18,7 +18,7 @@ const children = [
     ],
     { cwd: webDirectory, stdio: "inherit" },
   ),
-  spawn(process.execPath, ["dist/server.mjs"], {
+  spawn(process.execPath, ["--no-strip-types", "dist/server.mjs"], {
     cwd: apiDirectory,
     stdio: "inherit",
     env: { ...process.env, API_PORT: "4000", NODE_ENV: "production" },

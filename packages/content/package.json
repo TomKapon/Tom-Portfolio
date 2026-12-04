@@ -2,5 +2,12 @@
   "name": "@portfolio/content",
   "private": true,
   "type": "module",
-  "exports": "./src/projects.ts"
+  "exports": {
+    "types": "./src/projects.ts",
+    "development": "./src/projects.ts",
+    "default": "./dist/projects.js"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json"
+  }
 }

@@ -6,7 +6,7 @@ This portfolio documents my software development and IT support background, the 
 
 - `apps/web` is the Next.js App Router site. App Router Server Components read local, versioned content. The homelab explorer is a small client component.
 - `apps/api` is a standalone Express application. It exposes a read-only project catalogue and a health endpoint.
-- `packages/content` owns the public project records used by both applications. It ships implementation-free TypeScript data and lookups.
+- `packages/content` owns the public project records used by both applications. Both applications compile the catalogue to JavaScript for deployment, while development and tests use the typed source.
 
 The site does not require the API to render. Deploy the two applications as independent Vercel projects within this repository. [Architecture decisions](docs/architecture.md)
 
