@@ -1,5 +1,21 @@
 # Deployment and rollback
 
+## Domain configuration and activation
+
+Screenshots supplied on 4 December 2026 show `kapon-myportfolio.com` registered with AWS Route 53 Domains and marked `ACTIVE`. Its delegated nameservers are `coco.ns.cloudflare.com` and `martin.ns.cloudflare.com`, making Cloudflare the authoritative DNS provider. Tom confirmed that the unused Route 53 hosted zone was deleted; registration remains managed in Route 53 Domains.
+
+The supplied Cloudflare configuration contains one apex record:
+
+| Type | Name                    | Target         | Proxy status | TTL  |
+| ---- | ----------------------- | -------------- | ------------ | ---- |
+| `A`  | `kapon-myportfolio.com` | `216.198.79.1` | Proxied      | Auto |
+
+The recorded Vercel production project is `tom-portfolio`, serving revision `3fbd960da454fac01bd718dab44299bb593b84ef` at `https://tom-portfolio-tau.vercel.app`. The custom apex is intentionally not attached to the project yet. This is a staged domain configuration, not a completed custom-domain launch. The `vercel.app` URL remains the canonical origin until that launch.
+
+Tom will attach the apex when the site is ready. At that point, use the exact project-specific configuration shown by Vercel, verify the custom hostname and HTTPS response, and update the canonical origin only after the domain serves the intended release. The recorded Cloudflare target above documents the supplied configuration; it should not be substituted for Vercel’s instructions at activation time. Keep portfolio domain work separate from the homelab’s Cloudflare Tunnel and reverse-proxy configuration.
+
+Reference: [adding a domain to a Vercel project](https://vercel.com/docs/domains/working-with-domains/add-a-domain). The division of registrar, DNS and hosting roles is documented in [Architecture decisions](architecture.md#portfolio-registration-dns-and-hosting).
+
 ## Preview configuration
 
 Use two Vercel projects for this repository, with root directories `apps/web` and `apps/api`. Use the Next.js framework for web and the Express framework for API. Allow workspace sources outside each configured root and use Node 24. Verify the frozen pnpm workspace build and the automatic Vercel environment variables in both projects. The current public canonical origin is `https://tom-portfolio-tau.vercel.app`.

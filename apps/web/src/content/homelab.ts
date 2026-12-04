@@ -263,16 +263,6 @@ export const physicalInventory = [
   ],
 ] as const;
 
-export const householdInventory = [
-  "Surface Pro 9",
-  "Galaxy S25 Ultra",
-  "PS5",
-  "Two Echo Dots",
-  "Sonos Era 100",
-  "Philips Hue bridge and lights",
-  "Five Govee lights",
-] as const;
-
 export const uncertainties = [
   "Exact cabling, switch ports, client attachments and VLAN tags; effectiveness of every isolation rule.",
   "Public ingress through MikroTik, Cloudflare Tunnel routes, the cloudflared-to-Traefik handoff and service destinations.",

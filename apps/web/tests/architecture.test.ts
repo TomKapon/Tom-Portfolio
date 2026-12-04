@@ -96,6 +96,11 @@ import {
   pipelineWide,
 } from "../src/features/diagrams/pipeline";
 import {
+  portfolioDomain,
+  portfolioDomainNarrow,
+  portfolioDomainWide,
+} from "../src/features/diagrams/portfolio-domain";
+import {
   homeNetwork,
   homeWide,
   homeNarrow,
@@ -122,6 +127,8 @@ const compositions: [Diagram, DiagramLayout][] = [
   [method, methodWide],
   [pipeline, pipelineNarrow],
   [pipeline, pipelineWide],
+  [portfolioDomain, portfolioDomainNarrow],
+  [portfolioDomain, portfolioDomainWide],
 ];
 
 describe("authored diagram layouts", () => {

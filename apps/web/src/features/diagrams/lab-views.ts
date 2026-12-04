@@ -35,7 +35,7 @@ export const homeNetwork: Diagram = {
       label: "Home LAN client",
       kind: "terminal",
       detail:
-        "An example client. The household inventory does not establish the attachment or online state of individual devices.",
+        "An illustrative Home LAN client; its exact attachment and online state are not shown.",
     },
     plex: {
       label: "Plex · CT 115",

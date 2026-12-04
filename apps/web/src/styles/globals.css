@@ -549,6 +549,48 @@ main,
   gap: 1.2rem;
   margin-block: 0 2rem;
 }
+.domain-introduction {
+  max-width: 66ch;
+  margin-bottom: 1.3rem;
+}
+.domain-map .diagram-caption {
+  overflow-wrap: anywhere;
+}
+.domain-launch-note {
+  max-width: 66ch;
+  margin-block: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.domain-launch-note strong {
+  color: var(--text);
+}
+.domain-records {
+  border-block: 1px solid var(--border);
+}
+.domain-records summary {
+  padding-block: 0.75rem;
+  min-height: 44px;
+  color: var(--accent);
+}
+.domain-records dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 1.25rem;
+  padding-block: 0.3rem 1.2rem;
+}
+.domain-records dt {
+  margin-bottom: 0.3rem;
+  font-weight: 650;
+}
+.domain-records dd {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--secondary);
+  overflow-wrap: anywhere;
+}
+.domain-records code {
+  font: 0.875rem/1.6 var(--mono);
+}
 .lane-list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

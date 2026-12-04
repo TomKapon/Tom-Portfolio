@@ -134,7 +134,7 @@ test("keeps guest selection exclusive across summaries, the selector and invento
   await expectMachine("");
   await summary.press("Space");
   await expectMachine("vm-102");
-  await finder.selectOption("");
+  await finder.selectOption({ label: "Close selected guest" });
   await expectMachine("");
 
   await page.evaluate(() => {
@@ -303,6 +303,7 @@ test("keeps historical URLs usable and all internal content links reachable", as
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");
@@ -314,6 +315,46 @@ test("keeps historical URLs usable and all internal content links reachable", as
     "/projects/portfolio-ci-cd-testing",
   ]) {
     await page.goto(path);
+    if (path === "/projects/portfolio-ci-cd-testing") {
+      const map = page.getByRole("region", { name: "Domain and hosting" });
+      await expect(map.locator(".domain-launch-note")).toContainText(
+        "when the site is ready to launch",
+      );
+      await map.getByText("View DNS configuration", { exact: true }).click();
+      await expect(map.locator(".domain-records")).toContainText(
+        "coco.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "martin.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "216.198.79.1",
+      );
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        const diagram = map.locator(".diagram-scroll .diagram-svg:visible");
+        await expect(diagram.locator("[data-node-id]")).toHaveCount(5);
+        await expect(map.locator(".domain-launch-note")).toBeVisible();
+        if (test.info().project.name === "chromium" && width !== 320) {
+          const screenshot = test.info().outputPath(`domain-map-${width}.png`);
+          await map.screenshot({ path: screenshot, animations: "disabled" });
+          await test.info().attach(`Domain map at ${width}px`, {
+            path: screenshot,
+            contentType: "image/png",
+          });
+        }
+      }
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    }
     const routes = await page
       .locator('a[href^="/"]')
       .evaluateAll((links) =>

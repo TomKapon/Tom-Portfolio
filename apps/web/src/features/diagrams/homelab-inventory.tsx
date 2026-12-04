@@ -65,7 +65,9 @@ export function HomelabInventory() {
                 });
           }}
         >
-          <option value="">Choose a guest</option>
+          <option value="">
+            {machine ? "Close selected guest" : "Choose a guest"}
+          </option>
           {guests.map(({ id, name }) => (
             <option key={id} value={id}>
               {id} · {name}

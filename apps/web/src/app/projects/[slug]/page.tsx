@@ -18,6 +18,7 @@ import {
 } from "../../../features/diagrams/lab-views";
 import { caseStudies, releaseEvidence } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
+import { PortfolioDomainMap } from "../../../features/diagrams/portfolio-domain-map";
 import {
   auditedOn,
   detailed,
@@ -229,6 +230,7 @@ export default async function CaseStudyPage({ params }: Props) {
           </div>
         </section>
       )}
+      {delivery && <PortfolioDomainMap />}
       {caseStudy.sections.length > 0 && (
         <div className="case-narrative">
           {caseStudy.sections.map((section) => (
