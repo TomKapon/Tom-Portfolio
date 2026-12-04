@@ -54,8 +54,6 @@ function Hero() {
               width="1024"
               height="565"
             />
-            {/* The original SVG is already responsive and needs no raster optimization. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/editorial/hero-orbit-desktop.svg"
               alt=""
