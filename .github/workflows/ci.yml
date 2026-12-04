@@ -1,27 +1,72 @@
 name: Portfolio validation
 on:
   pull_request:
+    branches: [main, development]
   push:
     branches: [main, development]
+  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: portfolio-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  CI: true
+  NEXT_TELEMETRY_DISABLED: '1'
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      NEXT_TELEMETRY_DISABLED: 1
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run format:check
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run test:unit
+      - run: pnpm run test:component
+      - run: pnpm run test:integration
+      - run: pnpm run test:coverage
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: |
+            coverage/
+            apps/*/coverage/
+            packages/*/coverage/
+          if-no-files-found: error
+          retention-days: 14
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run build
+  validation-gate:
+    name: Validation gate
+    if: always()
+    needs: [quality, tests, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all validation jobs to pass
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 -c 'import json,os,sys; sys.exit(0 if all(j["result"]=="success" for j in json.loads(os.environ["RESULTS"]).values()) else 1)'

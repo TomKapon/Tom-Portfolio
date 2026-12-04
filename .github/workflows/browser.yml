@@ -1,0 +1,84 @@
+name: Browser and runtime checks
+on:
+  pull_request:
+    branches: [main, development]
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CI: true
+  NEXT_TELEMETRY_DISABLED: '1'
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run build
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm run test:e2e
+      - run: pnpm run test:visual
+      - run: pnpm run test:a11y
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-results
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - run: pnpm run build
+      - name: Start both applications and verify readiness
+        run: |
+          pnpm run start:ci > "$RUNNER_TEMP/portfolio-server.log" 2>&1 &
+          for _ in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null && curl --fail --silent http://127.0.0.1:4000/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Web or API did not become ready."
+          exit 1
+      - run: pnpm run test:smoke
+      - run: pnpm run test:performance
+      - name: Run passive DAST against local applications only
+        run: pnpm run test:dast
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: runtime-reports
+          path: |
+            reports/lighthouse/
+            reports/zap/
+          if-no-files-found: warn
+          retention-days: 14
+  browser-gate:
+    name: Browser gate
+    if: always()
+    needs: [browser, runtime]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require browser and runtime checks
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 -c 'import json,os,sys; sys.exit(0 if all(j["result"]=="success" for j in json.loads(os.environ["RESULTS"]).values()) else 1)'
