@@ -1,8 +1,9 @@
+import { profile } from "../../content/profile";
 import { flowStep, horizontalBox as box } from "./model";
 import type { Diagram, DiagramLayout } from "./model";
 
 export const domainConfiguration = {
-  hostname: "kapon-myportfolio.com",
+  hostname: new URL(profile.origin).hostname,
   nameservers: ["coco.ns.cloudflare.com", "martin.ns.cloudflare.com"],
   address: "216.198.79.1",
   proxyStatus: "Proxied",
@@ -18,7 +19,7 @@ export const portfolioDomain: Diagram = {
     `AWS Route 53 Domains is the registrar for ${hostname}. ` +
     `The domain registration delegates DNS to Cloudflare using ${nameservers.join(" and ")}. ` +
     `Cloudflare has an apex A record for ${hostname} pointing to ${address}, with proxy status ${proxyStatus} and TTL ${ttl}. ` +
-    "The lower path illustrates web requests through Cloudflare's proxy toward the configured Vercel origin. Attaching the domain to the portfolio project is planned for launch. " +
+    "The lower path illustrates HTTPS requests through Cloudflare’s proxy to the portfolio on Vercel. " +
     "Nameserver delegation is an administrative relationship; DNS lookup and web requests are separate operations.",
   entities: {
     registrar: {
@@ -53,9 +54,9 @@ export const portfolioDomain: Diagram = {
     },
     hosting: {
       label: "Vercel hosting",
-      subtitle: "Attach at launch",
+      subtitle: "Custom domain connected",
       kind: "server",
-      detail: `Vercel hosts the portfolio on its vercel.app address. Attaching ${hostname} to the portfolio project is planned for launch.`,
+      detail: `Vercel hosts the portfolio and serves HTTPS requests for the connected domain ${hostname}.`,
     },
   },
   edges: [
@@ -99,7 +100,7 @@ export const portfolioDomain: Diagram = {
           ["visitor", "dns"],
         ),
         flowStep(
-          `Cloudflare forwards web requests toward the configured Vercel origin. Attaching ${hostname} to the portfolio project is planned for launch.`,
+          `Cloudflare proxies HTTPS requests for ${hostname} to the portfolio hosted on Vercel.`,
           ["visitor", "proxy"],
           ["proxy", "hosting"],
         ),

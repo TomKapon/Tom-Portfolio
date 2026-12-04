@@ -556,12 +556,12 @@ main,
 .domain-map .diagram-caption {
   overflow-wrap: anywhere;
 }
-.domain-launch-note {
+.domain-attachment-note {
   max-width: 66ch;
   margin-block: 1.1rem;
   overflow-wrap: anywhere;
 }
-.domain-launch-note strong {
+.domain-attachment-note strong {
   color: var(--text);
 }
 .domain-records {

@@ -16,8 +16,8 @@ export function PortfolioDomainMap() {
       <h2 id="domain-hosting-title">Domain and hosting</h2>
       <p className="domain-introduction">
         AWS Route 53 Domains manages the domain registration. Cloudflare
-        provides authoritative DNS and is configured to proxy web traffic to
-        Vercel, which hosts the portfolio.
+        provides authoritative DNS and proxies web requests to Vercel, which
+        hosts the portfolio.
       </p>
       <DiagramFigure
         diagram={portfolioDomain}
@@ -25,10 +25,9 @@ export function PortfolioDomainMap() {
         mobile={portfolioDomainNarrow}
         note={domainConfiguration.hostname}
       />
-      <p className="domain-launch-note">
-        <strong>Custom domain:</strong> I’ll connect{" "}
-        {domainConfiguration.hostname} to this portfolio when the site is ready
-        to launch.
+      <p className="domain-attachment-note">
+        <strong>Custom domain connected.</strong> {domainConfiguration.hostname}{" "}
+        is verified on Vercel and serves the portfolio over HTTPS.
       </p>
       <details className="domain-records">
         <summary>View DNS configuration</summary>

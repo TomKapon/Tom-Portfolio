@@ -1,6 +1,6 @@
 # Tom Kapon — Portfolio
 
-[Visit my portfolio](https://tom-portfolio-tau.vercel.app)
+[Visit my portfolio](https://kapon-myportfolio.com)
 
 I'm Tom, based in Crissier, Switzerland. My background is in C#/.NET development, followed by IT support. I run a Proxmox homelab and document the infrastructure, troubleshooting and software behind my projects. I'm looking for opportunities in cybersecurity.
 

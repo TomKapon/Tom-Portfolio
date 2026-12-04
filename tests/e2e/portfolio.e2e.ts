@@ -304,6 +304,7 @@ test("keeps historical URLs usable and all internal content links reachable", as
   request,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const publicOrigin = "https://kapon-myportfolio.com";
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");
@@ -315,13 +316,28 @@ test("keeps historical URLs usable and all internal content links reachable", as
     "/projects/portfolio-ci-cd-testing",
   ]) {
     await page.goto(path);
+    const canonical = path === "/" ? publicOrigin : publicOrigin + path;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      canonical,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      canonical,
+    );
+    const person = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent();
+    expect(JSON.parse(person ?? "{}")).toMatchObject({
+      url: publicOrigin + "/",
+    });
     if (path === "/projects/portfolio-ci-cd-testing") {
       const map = page.getByRole("region", {
         name: "Domain and hosting",
         exact: true,
       });
-      await expect(map.locator(".domain-launch-note")).toContainText(
-        "when the site is ready to launch",
+      await expect(map.locator(".domain-attachment-note")).toContainText(
+        "Custom domain connected",
       );
       await map.getByText("View DNS configuration", { exact: true }).click();
       await expect(map.locator(".domain-records")).toContainText(
@@ -333,6 +349,9 @@ test("keeps historical URLs usable and all internal content links reachable", as
       await expect(map.locator(".domain-records")).toContainText(
         "216.198.79.1",
       );
+      await expect(map.locator(".domain-records")).toContainText(
+        "Proxied · Auto TTL",
+      );
       await page.evaluate(() => document.fonts.ready);
       for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });
@@ -341,7 +360,7 @@ test("keeps historical URLs usable and all internal content links reachable", as
         ).toBe(width);
         const diagram = map.locator(".diagram-scroll .diagram-svg:visible");
         await expect(diagram.locator("[data-node-id]")).toHaveCount(5);
-        await expect(map.locator(".domain-launch-note")).toBeVisible();
+        await expect(map.locator(".domain-attachment-note")).toBeVisible();
         if (test.info().project.name === "chromium" && width !== 320) {
           const screenshot = test.info().outputPath(`domain-map-${width}.png`);
           await map.screenshot({ path: screenshot, animations: "disabled" });
@@ -372,6 +391,14 @@ test("keeps historical URLs usable and all internal content links reachable", as
     for (const route of routes)
       expect((await request.get(route)).ok(), route).toBe(true);
   }
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain(
+    `<loc>${publicOrigin}/projects/portfolio-ci-cd-testing</loc>`,
+  );
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain(`Sitemap: ${publicOrigin}/sitemap.xml`);
   const response = await page.goto("/projects/missing");
   expect(response?.status()).toBe(404);
   await expect(

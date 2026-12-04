@@ -10,16 +10,16 @@ Vercel’s Next.js and Express framework integrations allow each application to 
 
 The domain map records the configuration shown in screenshots supplied on 4 December 2026, together with Tom’s confirmation that the unused Route 53 hosted zone was deleted. Domain registration, authoritative DNS and application hosting have separate roles:
 
-| Role                     | Recorded configuration                                                                                                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain registration      | AWS Route 53 Domains manages `kapon-myportfolio.com`; registration is `ACTIVE`.                                                                                        |
-| Nameserver delegation    | The registration delegates to `coco.ns.cloudflare.com` and `martin.ns.cloudflare.com`.                                                                                 |
-| Authoritative DNS        | Cloudflare hosts the domain’s DNS records. There is no Route 53 hosted zone in use.                                                                                    |
-| Apex record              | One Cloudflare `A` record for `kapon-myportfolio.com` targets `216.198.79.1`, with proxy status **Proxied** and TTL **Auto**.                                          |
-| Application hosting      | Vercel project `tom-portfolio` serves production revision `3fbd960da454fac01bd718dab44299bb593b84ef` at `https://tom-portfolio-tau.vercel.app` in this recorded state. |
-| Custom-domain attachment | The apex is intentionally not attached to the Vercel project yet. Tom will attach it when the site is ready.                                                           |
+| Role                     | Recorded configuration                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Domain registration      | AWS Route 53 Domains manages `kapon-myportfolio.com`; registration is `ACTIVE`.                                               |
+| Nameserver delegation    | The registration delegates to `coco.ns.cloudflare.com` and `martin.ns.cloudflare.com`.                                        |
+| Authoritative DNS        | Cloudflare hosts the domain’s DNS records. There is no Route 53 hosted zone in use.                                           |
+| Apex record              | One Cloudflare `A` record for `kapon-myportfolio.com` targets `216.198.79.1`, with proxy status **Proxied** and TTL **Auto**. |
+| Application hosting      | Vercel project `tom-portfolio` hosts the production site at `https://kapon-myportfolio.com`.                                  |
+| Custom-domain attachment | Vercel verified the apex attachment and the custom hostname responds over HTTPS.                                              |
 
-The registrar records the DNS delegation; it is not a hop in an HTTP request. Cloudflare’s proxied record makes its network the web entry point for the apex, while `216.198.79.1` is the configured origin target. Public DNS answers for a proxied record can therefore contain Cloudflare addresses rather than that target. Vercel’s project-domain attachment is a separate step from creating the DNS record, so the current working portfolio URL remains the `vercel.app` address.
+The registrar records the DNS delegation; it is not a hop in an HTTP request. Cloudflare’s proxied record makes its network the web entry point for the apex, while `216.198.79.1` is the configured origin target. Public DNS answers for a proxied record can therefore contain Cloudflare addresses rather than that target. The verified Vercel attachment lets the configured origin serve requests for the custom hostname.
 
 This map describes the externally hosted portfolio. The homelab’s OPNsense, Traefik and cloudflared publishing paths remain a separate system; the portfolio map does not imply that its traffic traverses the home network.
 

@@ -10,15 +10,13 @@ The supplied Cloudflare configuration contains one apex record:
 | ---- | ----------------------- | -------------- | ------------ | ---- |
 | `A`  | `kapon-myportfolio.com` | `216.198.79.1` | Proxied      | Auto |
 
-The recorded Vercel production project is `tom-portfolio`, serving revision `3fbd960da454fac01bd718dab44299bb593b84ef` at `https://tom-portfolio-tau.vercel.app`. The custom apex is intentionally not attached to the project yet. This is a staged domain configuration, not a completed custom-domain launch. The `vercel.app` URL remains the canonical origin until that launch.
-
-Tom will attach the apex when the site is ready. At that point, use the exact project-specific configuration shown by Vercel, verify the custom hostname and HTTPS response, and update the canonical origin only after the domain serves the intended release. The recorded Cloudflare target above documents the supplied configuration; it should not be substituted for Vercel’s instructions at activation time. Keep portfolio domain work separate from the homelab’s Cloudflare Tunnel and reverse-proxy configuration.
+Vercel verifies the custom apex on the existing `tom-portfolio` project. The hostname responds over HTTPS and `https://kapon-myportfolio.com` is the canonical origin. Keep the project attachment, registrar delegation and Cloudflare proxy settings in place during releases. Portfolio hosting is separate from the homelab’s Cloudflare Tunnel and reverse proxy.
 
 Reference: [adding a domain to a Vercel project](https://vercel.com/docs/domains/working-with-domains/add-a-domain). The division of registrar, DNS and hosting roles is documented in [Architecture decisions](architecture.md#portfolio-registration-dns-and-hosting).
 
 ## Preview configuration
 
-Use two Vercel projects for this repository, with root directories `apps/web` and `apps/api`. Use the Next.js framework for web and the Express framework for API. Allow workspace sources outside each configured root and use Node 24. Verify the frozen pnpm workspace build and the automatic Vercel environment variables in both projects. The current public canonical origin is `https://tom-portfolio-tau.vercel.app`.
+Use two Vercel projects for this repository, with root directories `apps/web` and `apps/api`. Use the Next.js framework for web and the Express framework for API. Allow workspace sources outside each configured root and use Node 24. Verify the frozen pnpm workspace build and the automatic Vercel environment variables in both projects. The web app defaults to `https://kapon-myportfolio.com`. Any Production `SITE_URL` override must resolve to that same bare HTTPS origin.
 
 In the GitHub `Preview` environment, configure variables `VERCEL_ORG_ID`, `VERCEL_WEB_PROJECT_ID` and `VERCEL_API_PROJECT_ID` and a `VERCEL_PREVIEW_TOKEN` that can deploy to the two linked projects. Scope the environment to trusted branches. If deployment protection is enabled, set the project-specific automation bypass values in `VERCEL_WEB_PREVIEW_BYPASS` and `VERCEL_API_PREVIEW_BYPASS`. Keep release credentials in the separate production environment.
 
