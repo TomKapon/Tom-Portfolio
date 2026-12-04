@@ -6,9 +6,9 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "node --watch src/local.ts",
-    "build": "esbuild src/local.ts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/server.mjs",
-    "start": "node dist/server.mjs"
+    "dev": "node --conditions=development --watch src/local.ts",
+    "build": "pnpm --filter @portfolio/content build && esbuild src/local.ts --bundle --packages=external --platform=node --target=node24 --format=esm --outfile=dist/server.mjs",
+    "start": "node --no-strip-types dist/server.mjs"
   },
   "dependencies": {
     "@portfolio/content": "workspace:*",
