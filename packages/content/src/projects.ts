@@ -19,7 +19,7 @@ export const projects = [
     title: "Infrastructure & Security Homelab",
     category: "infrastructure",
     summary:
-      "A DNS troubleshooting account and the dated inventory of my Proxmox homelab, with nine guests across the Home LAN, production, DMZ and staging.",
+      "The topology and dated inventory of my Proxmox homelab, with nine guests across the Home LAN, production, DMZ and staging.",
     technologies: [
       "Proxmox",
       "OPNsense",

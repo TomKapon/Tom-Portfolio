@@ -8,8 +8,8 @@ export const profile = {
 export const experience = [
   {
     employer: "Independent · Switzerland",
-    role: "Independent IT Support",
-    period: "Jul 2024 – Jun 2026",
+    role: "IT Consultant",
+    period: "Jul 2023 – Nov 2026",
     description: "Troubleshot workstation, software and connectivity issues.",
   },
   {
