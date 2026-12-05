@@ -44,6 +44,10 @@ export async function checkWeb(
     response.headers.get("content-security-policy") ?? "",
     /script-src 'self' 'nonce-[a-zA-Z0-9+/=]+' 'strict-dynamic'/,
   );
+  assert.match(
+    response.headers.get("content-security-policy") ?? "",
+    /form-action 'self'/,
+  );
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   if (preview) {
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);
@@ -61,8 +65,8 @@ export async function checkWeb(
     "Homepage GitHub profile link",
   );
   assert.match(home, /Homelab logical map/);
-  assert.match(home, /Tracing a DNS timeout/);
-  assert.match(home, /Explore my work/);
+  assert.match(home, /Fixing DNS timeouts on a lab server/);
+  assert.match(home, /View my work/);
 
   for (const [path, pattern] of [
     ["/about", /My background/],

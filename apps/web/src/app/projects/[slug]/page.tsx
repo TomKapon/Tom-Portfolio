@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { categoryLabels, findProject } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
-import { dnsAccount } from "../../../content/portfolio-copy";
-import { snapshotNote, uncertainties } from "../../../content/homelab";
+import { dnsAnchor } from "../../../content/portfolio-copy";
+
 import { profile } from "../../../content/profile";
 import {
   HomelabInventory,
@@ -16,11 +16,14 @@ import {
   servicesNarrow,
   serviceView,
 } from "../../../features/diagrams/lab-views";
-import { caseStudies, releaseEvidence } from "../../../content/case-studies";
+import {
+  caseStudies,
+  dnsCaseStudy,
+  releaseEvidence,
+} from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import { PortfolioDomainMap } from "../../../features/diagrams/portfolio-domain-map";
 import {
-  auditedOn,
   detailed,
   detailedLayout,
   detailedNarrow,
@@ -74,19 +77,40 @@ export default async function CaseStudyPage({ params }: Props) {
           <Tags technologies={project.technologies} />
         </div>
         {homelab && (
-          <aside className="audit-panel" aria-label="Inventory snapshot">
-            <p className="eyebrow">Inventory snapshot</p>
-            <p>{auditedOn}</p>
+          <aside className="audit-panel" aria-label="Lab overview">
+            <p className="eyebrow">Lab overview</p>
             <Metrics />
           </aside>
         )}
       </header>
       {homelab && (
-        <section className="case-overview" id="dns-troubleshooting">
-          <h2>Tracing a DNS timeout</h2>
+        <section
+          className="case-overview"
+          id={dnsAnchor}
+          aria-labelledby="dns-title"
+        >
           <div>
-            {dnsAccount.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+            <h2 id="dns-title">{dnsCaseStudy.title}</h2>
+            <p className="audit-date">
+              Troubleshooting account · {dnsCaseStudy.accountDate}
+            </p>
+          </div>
+          <div className="dns-narrative">
+            {dnsCaseStudy.sections.map(({ title, paragraphs }) => (
+              <section key={title}>
+                <h3>{title}</h3>
+                {paragraphs.map((parts) => (
+                  <p key={parts[0]}>
+                    {parts.map((part) =>
+                      typeof part === "string" ? (
+                        part
+                      ) : (
+                        <code key={part.code}>{part.code}</code>
+                      ),
+                    )}
+                  </p>
+                ))}
+              </section>
             ))}
           </div>
         </section>
@@ -116,7 +140,6 @@ export default async function CaseStudyPage({ params }: Props) {
             aria-labelledby="home-network-title"
           >
             <h2 id="home-network-title">Home network</h2>
-            <p className="audit-date">{snapshotNote}</p>
             <DiagramFigure
               diagram={homeNetwork}
               layout={homeWide}
@@ -136,7 +159,6 @@ export default async function CaseStudyPage({ params }: Props) {
               mobile={detailedNarrow}
               interactive
               inventoryLinks
-              note={`Inventory snapshot · ${auditedOn}`}
             />
           </section>
           <section
@@ -172,16 +194,6 @@ export default async function CaseStudyPage({ params }: Props) {
                 note="Metrics and availability"
               />
             </div>
-            <details className="inventory-card">
-              <summary>
-                <strong>Unverified and historical details</strong>
-              </summary>
-              <ul className="uncertainty-list">
-                {uncertainties.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </details>
           </section>
         </>
       )}
@@ -208,6 +220,20 @@ export default async function CaseStudyPage({ params }: Props) {
             })}
           </dl>
           <div className="case-evidence">
+            <h3>Security checks</h3>
+            <p>
+              Semgrep and CodeQL analyse source code. Gitleaks checks Git
+              history for committed secrets. pnpm audit and OSV-Scanner check
+              dependencies against vulnerability advisories. The workflow also
+              generates a CycloneDX software bill of materials.
+            </p>
+            <p>
+              OWASP ZAP’s baseline scan crawls both local production builds and
+              applies passive rules to the observed responses. Active testing
+              falls outside this workflow’s scope.
+            </p>
+          </div>
+          <div className="case-evidence">
             <h3>Source and release checks</h3>
             <p>
               Production release example: {releaseEvidence.date}, revision{" "}
@@ -215,7 +241,9 @@ export default async function CaseStudyPage({ params }: Props) {
             </p>
             <ul className="evidence-links">
               <li>
-                <TextLink href={`${profile.repository}/tree/main`}>
+                <TextLink
+                  href={`${profile.repository}/tree/${releaseEvidence.revision}`}
+                >
                   Portfolio source
                 </TextLink>
               </li>

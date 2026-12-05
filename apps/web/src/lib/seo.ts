@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { siteTitle } from "../content/portfolio-copy";
 import { profile } from "../content/profile";
 
 export function siteOrigin(value = process.env.SITE_URL ?? profile.origin) {
@@ -21,10 +22,7 @@ export function pageMetadata(
   description: string,
   path: string,
 ): Metadata {
-  const fullTitle =
-    path === "/"
-      ? "Tom Kapon — Software, Linux & Cybersecurity"
-      : `${title} | Tom Kapon`;
+  const fullTitle = path === "/" ? siteTitle : `${title} | Tom Kapon`;
   return {
     title: fullTitle,
     description,

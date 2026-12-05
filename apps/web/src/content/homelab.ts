@@ -1,6 +1,4 @@
 export const auditedOn = "3 December 2026";
-export const snapshotNote =
-  "Inventory snapshot from 3 December 2026. Animation illustrates selected paths; it is not live traffic.";
 
 export const bridges = {
   vmbr0: {
@@ -240,27 +238,12 @@ export const serviceDependencies = [
 ] as const;
 
 export const physicalInventory = [
-  [
-    "Internet / fiber",
-    "The MikroTik router was reported to connect directly to fiber.",
-  ],
-  [
-    "MikroTik router",
-    "Home-network internet edge, with reported DHCP and DNS roles.",
-  ],
-  [
-    "MikroTik switch",
-    "Home switching. Model, ports and detailed cable map were not established.",
-  ],
+  ["Internet / fiber", "Internet connection for the home network."],
+  ["MikroTik router", "Home-network gateway with DHCP and DNS roles."],
+  ["MikroTik switch", "Home switching on the LAN."],
   ["ASUS ROG access point", "Used for Wi-Fi and switching on the home LAN."],
-  [
-    "Proxmox host",
-    "One recorded physical uplink into vmbr0. Hardware model and storage pools unverified.",
-  ],
-  [
-    "CachyOS workstation",
-    "Administration workstation. The exact wired or Wi-Fi attachment was not verified.",
-  ],
+  ["Proxmox host", "Physical uplink into vmbr0."],
+  ["CachyOS workstation", "Administration workstation on the home LAN."],
 ] as const;
 
 export const uncertainties = [

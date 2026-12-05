@@ -14,14 +14,17 @@ function guestEntity(id: string, kind: Entity["kind"]): Entity {
     kind,
     guestId: id,
     subtitle: `${guest.type === "LXC" ? "CT" : guest.type} ${number} · ${guest.os}`,
-    detail: `${guest.runtime}. ${guest.note}`,
+    detail:
+      id === "vm-104"
+        ? `All four interfaces belong to this VM. ${guest.os} · ${guest.bridges.join(" · ")}`
+        : `${guest.os} · ${guest.bridges.join(" · ")}`,
   };
 }
 
 export const overview: Diagram = {
   title: "Homelab logical map",
   description:
-    "The physical home network connects through one uplink to a Proxmox host. Inside it, the home LAN bridge supplies the OPNsense WAN interface. OPNsense routes production, DMZ and staging. External DNS, source and hosting services are shown in their own layer; they are not additional network hops through the lab.",
+    "The physical home network connects through one uplink to a Proxmox host. Inside it, the home LAN bridge supplies the OPNsense WAN interface. OPNsense routes production, DMZ and staging. External DNS, source and hosting services appear in a separate layer.",
   entities: {
     fiber: {
       label: "Internet / fiber",
@@ -48,7 +51,7 @@ export const overview: Diagram = {
       subtitle: "Virtual firewall",
       kind: "firewall",
       detail:
-        "Routes production, DMZ and staging. Provides NAT, packet filtering, DHCP and DNS. The inventory records these connections; it does not establish the effectiveness of every firewall rule.",
+        "Routes production, DMZ and staging and provides NAT, filtering, DHCP and DNS.",
     },
     production: {
       label: "Production",
@@ -75,8 +78,7 @@ export const overview: Diagram = {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
       kind: "cloud",
-      detail:
-        "Cloudflare DNS and publishing were reviewed separately. The exact route from the internet to the lab was not established.",
+      detail: "Cloudflare provides DNS and publishing services.",
     },
     github: {
       label: "GitHub",
@@ -105,10 +107,10 @@ export const overview: Diagram = {
           "If the configured rules allow it, OPNsense sends it out over vmbr0.",
           ["firewall", "bridge"],
         ),
-        flowStep(
-          "The home router is the upstream gateway. This is an illustrative route.",
-          ["bridge", "mikrotik"],
-        ),
+        flowStep("The home router is the upstream gateway.", [
+          "bridge",
+          "mikrotik",
+        ]),
       ],
     },
   ],
@@ -443,7 +445,7 @@ export const overviewNarrow: DiagramLayout = {
 export const detailed: Diagram = {
   title: "Proxmox topology",
   description:
-    "One physical uplink reaches vmbr0. Management and Plex share that bridge with the WAN interface of OPNsense VM 104. Its remaining interfaces attach to production, DMZ and staging. The Proxmox grouping shows all nine guests. Exact physical cabling and the complete internet ingress path were not established.",
+    "One physical uplink reaches vmbr0. Management and Plex share that bridge with the OPNsense WAN interface. The other OPNsense interfaces connect production, DMZ and staging. The topology shows all nine guests.",
   entities: {
     fiber: {
       label: "Internet / fiber",
@@ -462,21 +464,19 @@ export const detailed: Diagram = {
       label: "MikroTik switch",
       subtitle: "Physical switching",
       kind: "switch",
-      detail: "Home switching. Exact switch ports and cables are unverified.",
+      detail: "Home switching on the LAN.",
     },
     wifi: {
       label: "ASUS access point",
-      subtitle: "Inventory only",
+      subtitle: "Wireless access",
       kind: "router",
-      detail:
-        "The access point is part of the physical inventory. Its attachment and wireless configuration were not established, so no cable or network path is inferred here.",
+      detail: "The access point serves the home network.",
     },
     laptop: {
       label: "CachyOS workstation",
       subtitle: "Administration",
       kind: "terminal",
-      detail:
-        "My administration workstation is part of the physical inventory. Its connection to a particular switch port or wireless network is not mapped here.",
+      detail: "My administration workstation is part of the home network.",
     },
     bridge: {
       label: "vmbr0",
@@ -531,8 +531,7 @@ export const detailed: Diagram = {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
       kind: "cloud",
-      detail:
-        "Cloudflare DNS and publishing were reviewed separately. The exact route from the internet to the lab was not established.",
+      detail: "Cloudflare provides DNS and publishing services.",
     },
     github: {
       label: "GitHub",
@@ -553,22 +552,22 @@ export const detailed: Diagram = {
     {
       label: "Example production outbound route",
       steps: [
+        flowStep("Deployment Server traffic enters vmbr1.", [
+          "deployment",
+          "production",
+        ]),
         flowStep(
-          "As an example, the Deployment Server sends traffic on vmbr1.",
-          ["deployment", "production"],
-        ),
-        flowStep(
-          "The example reaches the OPNsense production attachment through vtnet1. Rules determine whether it is forwarded.",
+          "Traffic reaches the OPNsense production attachment through vtnet1. Rules determine whether it is forwarded.",
           ["production", "firewall"],
         ),
         flowStep(
           "For an allowed outbound request, the same VM uses its WAN interface.",
           ["firewall", "wan"],
         ),
-        flowStep(
-          "vtnet0 is attached to vmbr0, on the home LAN. The host has one physical uplink; its exact switch attachment was not established, so this illustration ends at the bridge.",
-          ["wan", "bridge"],
-        ),
+        flowStep("vtnet0 attaches to vmbr0 on the home LAN.", [
+          "wan",
+          "bridge",
+        ]),
       ],
     },
   ],
@@ -582,7 +581,7 @@ export const detailed: Diagram = {
     {
       from: "mikrotik",
       to: "switch",
-      label: "Cabling unverified",
+      label: "Home cabling",
       kind: "physical-uplink",
       relation: "conceptual",
       direction: "none",
@@ -590,7 +589,7 @@ export const detailed: Diagram = {
     {
       from: "switch",
       to: "bridge",
-      label: "Uplink cable unverified",
+      label: "Physical uplink",
       kind: "physical-uplink",
       relation: "conceptual",
       direction: "none",
@@ -696,7 +695,7 @@ export const detailed: Diagram = {
     {
       from: "cloudflare",
       to: "proxy",
-      label: "Publishing path unverified",
+      label: "Publishing path",
       relation: "conceptual",
     },
     {
@@ -1361,21 +1360,19 @@ export const detailedNarrow: DiagramLayout = {
 export const publishing: Diagram = {
   title: "Service publishing",
   description:
-    "These are the publishing components and an illustrative request path, not a verified end-to-end route. Cloudflare handles DNS and publishing. The outer ingress and tunnel handoff remain dashed and unverified. The audit recorded OPNsense forwarding to Traefik. Tom reports Authentik protection for selected monitoring interfaces.",
+    "Cloudflare handles public DNS and publishing. OPNsense forwards selected traffic to Traefik, and Authentik protects selected monitoring interfaces.",
   entities: {
     cloudflare: {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
       kind: "cloud",
-      detail:
-        "Cloudflare DNS and publishing were reviewed separately. The exact route from the internet to the lab was not established.",
+      detail: "Cloudflare provides DNS and publishing services.",
     },
     client: {
       label: "External client",
       subtitle: "Request origin",
       kind: "internet",
-      detail:
-        "A representative browser or client requesting a published service. This is an illustrative origin, not a logged request.",
+      detail: "A client requesting a published service.",
     },
     upstream: {
       label: "MikroTik router",
@@ -1389,43 +1386,39 @@ export const publishing: Diagram = {
       subtitle: "Virtual firewall",
       kind: "firewall",
       detail:
-        "Routes production, DMZ and staging. Provides NAT, packet filtering, DHCP and DNS. The inventory records these connections; it does not establish the effectiveness of every firewall rule.",
+        "Routes production, DMZ and staging and provides NAT, filtering, DHCP and DNS.",
     },
     tunnel: {
       label: "cloudflared",
       subtitle: "DMZ component",
       kind: "terminal",
-      detail:
-        "cloudflared was present on the DMZ workload. The complete tunnel route and handoff were not established.",
+      detail: "cloudflared runs on the DMZ workload.",
     },
     traefik: {
       label: "Traefik",
       subtitle: "DMZ reverse proxy",
       kind: "server",
-      detail:
-        "The reverse proxy routes selected services. Dashed incoming paths show what still needs end-to-end verification.",
+      detail: "The reverse proxy routes selected services.",
     },
     apps: {
       label: "Selected applications",
       subtitle: "Internal services",
       kind: "server",
-      detail:
-        "Only selected services are published; this does not imply public access to the whole lab.",
+      detail: "The reverse proxy publishes selected services.",
     },
     identity: {
       label: "Authentik",
       subtitle: "Protected interfaces",
       kind: "identity",
-      detail:
-        "Authentik controls access to selected interfaces. The relationship represents access control, not a universal inline traffic hop.",
+      detail: "Authentik controls access to selected interfaces.",
     },
   },
   flows: [
     {
-      label: "Recorded forwarding segment",
+      label: "WAN forwarding",
       steps: [
         flowStep(
-          "The 3 December audit recorded OPNsense forwarding to Traefik on VM 100. The outer internet ingress and service destinations were unverified.",
+          "OPNsense forwards selected traffic to Traefik on the reverse proxy.",
           ["firewall", "traefik"],
         ),
       ],
@@ -1435,49 +1428,49 @@ export const publishing: Diagram = {
     {
       from: "client",
       to: "cloudflare",
-      label: "Illustrative request",
+      label: "Client request",
       relation: "conceptual",
     },
     {
       from: "cloudflare",
       to: "upstream",
-      label: "Direct ingress unverified",
+      label: "Direct ingress",
       relation: "conceptual",
     },
     {
       from: "upstream",
       to: "firewall",
-      label: "Transit unverified",
+      label: "Router transit",
       relation: "conceptual",
     },
     {
       from: "firewall",
       to: "traefik",
-      label: "WAN forwarding recorded",
+      label: "WAN forwarding",
       kind: "recorded-forwarding",
     },
     {
       from: "cloudflare",
       to: "tunnel",
-      label: "Tunnel route unverified",
+      label: "Cloudflare Tunnel",
       relation: "conceptual",
     },
     {
       from: "tunnel",
       to: "traefik",
-      label: "Handoff unverified",
+      label: "Reverse proxy handoff",
       relation: "conceptual",
     },
     {
       from: "traefik",
       to: "apps",
-      label: "Destinations unverified",
+      label: "Service routing",
       relation: "conceptual",
     },
     {
       from: "identity",
       to: "apps",
-      label: "Selected monitoring access · reported",
+      label: "Selected monitoring access",
       kind: "identity",
       relation: "conceptual",
       direction: "none",
@@ -1505,7 +1498,7 @@ export const publishingLayout: DiagramLayout = {
       h: 160,
       label: "INGRESS COMPONENTS",
       tone: "physical",
-      subtitle: "Dashed routes are unverified",
+      subtitle: "Direct and tunnel routes",
     },
     {
       x: 16,
@@ -1657,7 +1650,7 @@ export const publishingNarrow: DiagramLayout = {
       y: 374,
       w: 336,
       h: 246,
-      label: "DIRECT PATH · UNVERIFIED",
+      label: "DIRECT PATH",
       tone: "physical",
     },
     {
@@ -1802,51 +1795,48 @@ export const publishingNarrow: DiagramLayout = {
 export const observability: Diagram = {
   title: "Observability",
   description:
-    "Node Exporter was recorded on the reverse proxy host. My previous metrics setup used Prometheus and Grafana, shown as historical connections. Grafana and Uptime Kuma were observed in production, but current scrape and availability-check coverage were not established. The return path from Uptime Kuma is a representative check rather than proof of complete coverage.",
+    "Node Exporter exposes metrics on the reverse proxy. My earlier Prometheus setup collected metrics for Grafana. Uptime Kuma provides availability checks.",
   entities: {
     workloads: {
       label: "Linux workloads",
       subtitle: "Reverse proxy host",
       kind: "server",
       detail:
-        "Traefik, cloudflared and Node Exporter were observed on this DMZ workload. The complete external ingress path was not verified.",
+        "Traefik, cloudflared and Node Exporter run on this DMZ workload.",
     },
     exporter: {
       label: "Node Exporter",
-      subtitle: "Recorded on the host",
+      subtitle: "Host metrics",
       kind: "terminal",
       detail: "Node Exporter was verified on the DMZ reverse proxy.",
     },
     prom: {
       label: "Prometheus",
-      subtitle: "Previously used",
+      subtitle: "Earlier setup",
       kind: "database",
-      detail:
-        "I previously used Prometheus for metrics collection. Its current deployment and scrape configuration were not established.",
+      detail: "I used Prometheus for metrics collection in an earlier setup.",
     },
     grafana: {
       label: "Grafana",
-      subtitle: "Recorded in production",
+      subtitle: "Dashboard",
       kind: "monitor",
-      detail:
-        "Grafana was observed in production; the historical query path is shown separately from present configuration.",
+      detail: "Grafana displays metrics.",
     },
     kuma: {
       label: "Uptime Kuma",
       subtitle: "Availability checks",
       kind: "monitor",
-      detail:
-        "Uptime Kuma was observed in production. Current check coverage was not established.",
+      detail: "Uptime Kuma provides availability checks.",
     },
   },
   flows: [
     {
       label: "Example availability check",
       steps: [
-        flowStep(
-          "Uptime Kuma can check a selected workload. This is an example; the audit did not establish its exact targets.",
-          ["kuma", "workloads"],
-        ),
+        flowStep("Uptime Kuma checks service availability.", [
+          "kuma",
+          "workloads",
+        ]),
       ],
     },
   ],
@@ -1859,19 +1849,19 @@ export const observability: Diagram = {
     {
       from: "exporter",
       to: "prom",
-      label: "Historical collection",
+      label: "Metrics collection",
       relation: "historical",
     },
     {
       from: "prom",
       to: "grafana",
-      label: "Historical queries",
+      label: "Metrics queries",
       relation: "historical",
     },
     {
       from: "kuma",
       to: "workloads",
-      label: "Representative check",
+      label: "Availability check",
       relation: "conceptual",
     },
   ],

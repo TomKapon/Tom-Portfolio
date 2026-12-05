@@ -1,0 +1,91 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+import { POST } from "../src/app/contact/route";
+
+const originalFetch = globalThis.fetch;
+
+function request(
+  payload: unknown,
+  ip = crypto.randomUUID(),
+  origin = "https://portfolio.example",
+) {
+  return new NextRequest("https://portfolio.example/contact", {
+    method: "POST",
+    headers: {
+      origin,
+      "content-type": "application/json",
+      "x-forwarded-for": ip,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
+const valid = {
+  name: "Ada",
+  email: "ada@example.org",
+  message: "Hello from the contact form",
+};
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  delete process.env.RESEND_API_KEY;
+  delete process.env.CONTACT_FROM_EMAIL;
+});
+
+describe("contact delivery", () => {
+  it("validates origin and fields before contacting the provider", async () => {
+    const send = vi.fn();
+    globalThis.fetch = send;
+    expect(
+      (await POST(request(valid, undefined, "https://other.example"))).status,
+    ).toBe(403);
+    expect((await POST(request(valid, undefined, ""))).status).toBe(403);
+    expect((await POST(request({ ...valid, email: "invalid" }))).status).toBe(
+      400,
+    );
+    expect((await POST(request(null))).status).toBe(400);
+    expect((await POST(request({ ...valid, website: "bot" }))).status).toBe(
+      400,
+    );
+    expect(
+      (await POST(request({ ...valid, message: "a".repeat(13_000) }))).status,
+    ).toBe(413);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("uses the fixed recipient and reply address, and confirms provider acceptance", async () => {
+    process.env.RESEND_API_KEY = "test-key";
+    process.env.CONTACT_FROM_EMAIL = "Tom <contact@verified.example>";
+    const send = vi
+      .fn()
+      .mockImplementation(
+        async () =>
+          new Response(JSON.stringify({ id: "email-id" }), { status: 200 }),
+      );
+    globalThis.fetch = send;
+    const first = await POST(request(valid));
+    const second = await POST(request(valid));
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
+      from: "Tom <contact@verified.example>",
+      to: ["kapon.tom@protonmail.com"],
+      reply_to: valid.email,
+    });
+    expect(send.mock.calls[0][1].headers["Idempotency-Key"]).toBe(
+      send.mock.calls[1][1].headers["Idempotency-Key"],
+    );
+  });
+
+  it("keeps errors and rate limits distinct from success", async () => {
+    process.env.RESEND_API_KEY = "test-key";
+    process.env.CONTACT_FROM_EMAIL = "contact@verified.example";
+    globalThis.fetch = vi
+      .fn()
+      .mockResolvedValue(new Response("{}", { status: 500 }));
+    const ip = crypto.randomUUID();
+    for (let attempt = 0; attempt < 5; attempt++)
+      expect((await POST(request(valid, ip))).status).toBe(502);
+    expect((await POST(request(valid, ip))).status).toBe(429);
+  });
+});

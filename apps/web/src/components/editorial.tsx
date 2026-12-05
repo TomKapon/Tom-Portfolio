@@ -12,7 +12,7 @@ function EditorialLink({
   children: ReactNode;
   className: string;
 }) {
-  const external = href.startsWith("https://");
+  const external = href.startsWith("https://") || href.startsWith("mailto:");
   const Icon = external
     ? ArrowUpRight
     : href === "#top"
@@ -45,6 +45,10 @@ export function TextLink(props: EditorialLinkProps) {
 
 export function PrimaryLink(props: EditorialLinkProps) {
   return <EditorialLink {...props} className="button button--primary" />;
+}
+
+export function SecondaryLink(props: EditorialLinkProps) {
+  return <EditorialLink {...props} className="button button--secondary" />;
 }
 
 export function Metrics({ className = "" }: { className?: string }) {

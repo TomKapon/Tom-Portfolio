@@ -1,32 +1,23 @@
 import { getImageProps } from "next/image";
 import { findProject } from "@portfolio/content";
-import { Metrics, PrimaryLink, TextLink } from "../components/editorial";
+import { PrimaryLink, SecondaryLink, TextLink } from "../components/editorial";
 import { releaseEvidence } from "../content/case-studies";
 import { profile } from "../content/profile";
 import {
   aiCopy,
-  dnsTeaser,
-  heroCopy,
+  backgroundCopy,
+  featuredStories,
+  hero,
+  homelabPath,
   studyStatus,
 } from "../content/portfolio-copy";
-import { snapshotNote } from "../content/homelab";
 import { DiagramFigure } from "../features/diagrams/diagram-figure";
 import {
   overview,
   overviewNarrow,
   overviewWide,
 } from "../features/diagrams/infrastructure";
-import { method, methodNarrow, methodWide } from "../features/diagrams/method";
-import {
-  pipeline,
-  pipelineNarrow,
-  pipelineWide,
-} from "../features/diagrams/pipeline";
-
-const homelab = findProject("infrastructure-security-homelab")!;
-const delivery = findProject("portfolio-ci-cd-testing")!;
 const incidentLab = findProject("platform-incident-lab")!;
-const homelabPath = `/projects/${homelab.slug}`;
 
 function Hero() {
   const { props: portrait } = getImageProps({
@@ -45,13 +36,19 @@ function Hero() {
       <div className="shell hero-inner">
         <div className="hero-copy">
           <h1 id="hero-title">{profile.name}</h1>
-          <p className="hero-headline">
-            Software development,{" "}
-            <span>Linux infrastructure &amp; cybersecurity.</span>
+          <p className="hero-headline">{hero.headline}</p>
+          <p className="hero-description">
+            My background is in <strong>{hero.background}</strong>.{" "}
+            {hero.currentWork} I’m developing my skills in{" "}
+            <strong>{hero.direction}</strong>.
           </p>
-          <p className="hero-description">{heroCopy}</p>
+          <p className="hero-opportunity">{hero.opportunities}</p>
+          <p className="hero-location">
+            {hero.location} · {hero.languages}
+          </p>
           <div className="hero-actions">
-            <PrimaryLink href="#work">Explore my work</PrimaryLink>
+            <PrimaryLink href="#work">View my work</PrimaryLink>
+            <SecondaryLink href="#contact">Contact me</SecondaryLink>
           </div>
         </div>
         <div className="hero-portrait">
@@ -85,89 +82,15 @@ export default function Homepage() {
         aria-labelledby="work-title"
       >
         <h2 id="work-title">Selected work</h2>
-        <div className="selected-lead">
-          <article className="selected-project selected-project--lead">
-            <p className="eyebrow">Infrastructure</p>
-            <h3>{homelab.title}</h3>
-            <p>
-              I run a Proxmox lab for Linux administration, service deployment
-              and network troubleshooting.
-            </p>
-            <TextLink href={homelabPath}>Read the homelab case study</TextLink>
-          </article>
-          <aside className="investigation" aria-labelledby="dns-title">
-            <p className="eyebrow">Troubleshooting</p>
-            <h3 id="dns-title">Tracing a DNS timeout</h3>
-            <p>{dnsTeaser}</p>
-            <TextLink href={`${homelabPath}#dns-troubleshooting`}>
-              Read the DNS account
-            </TextLink>
-          </aside>
+        <div className="featured-stories">
+          {featuredStories.map(({ title, summary, href, link }) => (
+            <article className="selected-project" key={href}>
+              <h3>{title}</h3>
+              <p>{summary}</p>
+              <TextLink href={href}>{link}</TextLink>
+            </article>
+          ))}
         </div>
-
-        <article className="selected-project delivery-project">
-          <div className="section-split">
-            <div>
-              <p className="eyebrow">Software delivery</p>
-              <h3>{delivery.title}</h3>
-            </div>
-            <div>
-              <p>
-                This site combines automated tests, security checks and preview
-                verification. The case study links the source and a completed
-                production release.
-              </p>
-              <TextLink href={`/projects/${delivery.slug}`}>
-                See the checks and results
-              </TextLink>
-            </div>
-          </div>
-          <DiagramFigure
-            diagram={pipeline}
-            layout={pipelineWide}
-            mobile={pipelineNarrow}
-            note="Example GitHub Actions run"
-          />
-        </article>
-        <aside
-          className="learning-project"
-          aria-labelledby="learning-project-title"
-        >
-          <div>
-            <p className="eyebrow">Learning project · Paused</p>
-            <h3 id="learning-project-title">{incidentLab.title}</h3>
-            <p>
-              An earlier Python and object-oriented design exercise. I’ve paused
-              it while I focus on Hack The Box Academy.
-            </p>
-          </div>
-          <TextLink href={`/projects/${incidentLab.slug}`}>
-            Read the project notes
-          </TextLink>
-        </aside>
-      </section>
-
-      <section
-        className="shell home-section homelab-section"
-        aria-labelledby="homelab-title"
-      >
-        <div className="section-intro">
-          <h2 id="homelab-title">Inside my homelab</h2>
-          <p>
-            Follow an example path through the lab, then open the full topology
-            to inspect the bridges, guests, and services.
-          </p>
-          <TextLink href={`${homelabPath}#topology`}>
-            Explore the full topology
-          </TextLink>
-        </div>
-        <DiagramFigure
-          diagram={overview}
-          layout={overviewWide}
-          mobile={overviewNarrow}
-        />
-        <Metrics />
-        <p className="audit-date">{snapshotNote}</p>
       </section>
 
       <section
@@ -175,18 +98,39 @@ export default function Homepage() {
         aria-labelledby="background-title"
       >
         <div className="section-split">
-          <h2 id="background-title">My background</h2>
+          <h2 id="background-title">Professional background</h2>
           <div>
-            <p>
-              I worked in software development from 2012 to 2022, building and
-              maintaining C#/.NET applications, REST APIs, and React and Angular
-              frontends. I then worked in IT support in Switzerland, handling
-              Windows, Microsoft 365, Active Directory, VPNs, and connectivity
-              incidents.
-            </p>
-            <TextLink href="/about">See my experience by role</TextLink>
+            {backgroundCopy.slice(0, 2).map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <TextLink href="/about#experience-title">
+              See my experience timeline
+            </TextLink>
           </div>
         </div>
+      </section>
+
+      <section className="shell home-section" aria-labelledby="homelab-title">
+        <div className="section-split">
+          <h2 id="homelab-title">Inside my homelab</h2>
+          <div>
+            <p>
+              The full topology shows the bridges and guests, with machine
+              details and views for services, publishing and observability.
+            </p>
+            <TextLink href={`${homelabPath}#topology`}>
+              Explore the full topology
+            </TextLink>
+          </div>
+        </div>
+        <details className="homelab-preview">
+          <summary>Show an example network route</summary>
+          <DiagramFigure
+            diagram={overview}
+            layout={overviewWide}
+            mobile={overviewNarrow}
+          />
+        </details>
       </section>
 
       <section className="shell home-section" aria-labelledby="study-title">
@@ -200,6 +144,20 @@ export default function Homepage() {
             </div>
           ))}
         </dl>
+        <section
+          className="learning-project"
+          aria-labelledby="earlier-work-title"
+        >
+          <div>
+            <h3 id="earlier-work-title">Earlier learning</h3>
+            <p>
+              {incidentLab.title}. {incidentLab.summary}
+            </p>
+          </div>
+          <TextLink href={`/projects/${incidentLab.slug}`}>
+            Read the project notes
+          </TextLink>
+        </section>
       </section>
 
       <section className="method-section" aria-labelledby="method-title">
@@ -215,11 +173,6 @@ export default function Homepage() {
               See the motion tests
             </TextLink>
           </div>
-          <DiagramFigure
-            diagram={method}
-            layout={methodWide}
-            mobile={methodNarrow}
-          />
         </div>
       </section>
     </>

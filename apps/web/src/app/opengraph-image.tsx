@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { hero, siteTitle } from "../content/portfolio-copy";
 
-export const alt = "Tom Kapon — Software, Linux & Cybersecurity";
+export const alt = siteTitle;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +28,7 @@ export default function SocialImage() {
           color: "#b8cce0",
         }}
       >
-        SOFTWARE · LINUX · CYBERSECURITY
+        CYBERSECURITY · SOFTWARE · INFRASTRUCTURE
       </div>
       <div
         style={{
@@ -40,7 +41,7 @@ export default function SocialImage() {
         Tom Kapon
       </div>
       <div style={{ display: "flex", fontSize: 37, marginTop: 14 }}>
-        Software development, Linux & cybersecurity.
+        {hero.headline}
       </div>
       <div
         style={{

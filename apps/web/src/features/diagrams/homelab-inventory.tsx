@@ -96,12 +96,9 @@ export function HomelabInventory() {
               <span>
                 {guest.os} · {guest.type}
               </span>
-              <span>
-                {guest.bridges.join(" · ")} · {guest.runtime}
-              </span>
+              <span>{guest.bridges.join(" · ")}</span>
             </summary>
             <div className="inventory-card-body">
-              <p>{guest.note}</p>
               {guest.id === "vm-104" && (
                 <ul aria-label="OPNsense VM 104 interfaces">
                   {guest.bridges.map((bridge) => (
@@ -113,17 +110,11 @@ export function HomelabInventory() {
               )}
               <ul
                 className="inventory-services"
-                aria-label={`Recorded contents of ${guest.name}`}
+                aria-label={`Services on ${guest.name}`}
               >
                 {guest.services.map((service) => (
                   <li key={service.id}>
                     <strong>{service.label}</strong>
-                    <small>
-                      {service.state}
-                      {service.kind === "runtime" || service.kind === "storage"
-                        ? ` · ${service.kind}`
-                        : ""}
-                    </small>
                   </li>
                 ))}
               </ul>

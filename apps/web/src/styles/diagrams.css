@@ -97,12 +97,6 @@
   fill: #cbdce5;
   font: 500 12.5px var(--body);
 }
-.diagram-edge-label[data-relation="conceptual"] text {
-  fill: #ebc4a0;
-}
-.diagram-edge-label[data-relation="historical"] text {
-  fill: #d6c6ea;
-}
 .diagram-edge-label[data-dimmed] rect {
   fill: #19232c;
 }
@@ -170,14 +164,6 @@
     stroke-dashoffset: -100;
     opacity: 0.95;
   }
-}
-.diagram-legend {
-  padding: 0.8rem 1rem;
-  font: 400 0.85rem/1.5 var(--body);
-  gap: 0.5rem 1rem;
-}
-.diagram-legend li span {
-  width: 1.7rem;
 }
 .diagram-transcript {
   padding-inline: 1rem;

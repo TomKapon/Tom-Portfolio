@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { TextLink } from "./editorial";
+import { ContactForm } from "./contact-form";
 import { profile } from "../content/profile";
 
 export function SiteHeader() {
@@ -26,6 +27,9 @@ export function SiteHeader() {
           <Link href="/about" prefetch={false}>
             About
           </Link>
+          <Link href="/#contact" prefetch={false}>
+            Contact
+          </Link>
           <TextLink href={profile.github}>GitHub</TextLink>
         </nav>
       </div>
@@ -37,10 +41,16 @@ export function SiteFooter() {
   return (
     <footer id="contact" className="site-footer">
       <div className="shell footer-content" id="source">
-        <p>
-          I document the systems I run and the checks that go into this site.
-        </p>
+        <div className="contact-intro">
+          <h2>Contact me</h2>
+          <p>
+            For cybersecurity roles and technical collaborations, send me a
+            message.
+          </p>
+        </div>
+        <ContactForm />
         <nav className="footer-links" aria-label="Footer">
+          <TextLink href="/#contact">Contact me</TextLink>
           <TextLink href="/projects">Work</TextLink>
           <TextLink href={profile.repository}>Portfolio source</TextLink>
           <TextLink href={profile.github}>GitHub profile</TextLink>
