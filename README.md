@@ -1,6 +1,6 @@
 # Tom Kapon — Portfolio
 
-[Visit my portfolio](https://www.kapon-myportfolio.com/projects)
+[Visit my portfolio](https://www.kapon-myportfolio.com)
 
 I'm Tom, based in Crissier, Switzerland. My background is in C#/.NET development, followed by IT support. I'm now building on that experience through Linux infrastructure, automation and security work in my homelab and this portfolio.
 
