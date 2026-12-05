@@ -15,27 +15,51 @@ export default function ProjectsPage() {
         <p className="eyebrow">Selected work</p>
         <h1>Projects.</h1>
         <p>
-          Infrastructure I run, software I maintain and the projects I use to
-          learn.
+          DNS troubleshooting and infrastructure in my Proxmox lab, the delivery
+          checks for this portfolio, and an earlier Python project.
         </p>
       </header>
-      <div className="project-list">
-        {projects.map((project) => (
-          <article key={project.slug}>
-            <div>
-              <p className="eyebrow">{categoryLabels[project.category]}</p>
-              <h2>{project.title}</h2>
-            </div>
-            <div>
-              <p>{project.summary}</p>
-              <Tags technologies={project.technologies} />
-              <TextLink href={`/projects/${project.slug}`}>
-                Read {project.title}
-              </TextLink>
-            </div>
-          </article>
-        ))}
-      </div>
+      <section className="project-list" aria-label="Case studies">
+        {projects
+          .filter(({ category }) => category !== "learning")
+          .map((project) => (
+            <article key={project.slug}>
+              <div>
+                <p className="eyebrow">{categoryLabels[project.category]}</p>
+                <h2>{project.title}</h2>
+              </div>
+              <div>
+                <p>{project.summary}</p>
+                <Tags technologies={project.technologies} />
+                <TextLink href={`/projects/${project.slug}`}>
+                  Read {project.title}
+                </TextLink>
+              </div>
+            </article>
+          ))}
+      </section>
+      <section
+        className="project-list project-list--learning"
+        aria-labelledby="earlier-work"
+      >
+        <h2 id="earlier-work">Earlier learning</h2>
+        {projects
+          .filter(({ category }) => category === "learning")
+          .map((project) => (
+            <article key={project.slug}>
+              <div>
+                <p className="eyebrow">Paused</p>
+                <h3>{project.title}</h3>
+              </div>
+              <div>
+                <p>{project.summary}</p>
+                <TextLink href={`/projects/${project.slug}`}>
+                  Read the project notes
+                </TextLink>
+              </div>
+            </article>
+          ))}
+      </section>
     </div>
   );
 }

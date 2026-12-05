@@ -16,7 +16,7 @@ The API supports a narrower CSP because its responses are JSON. Both services ap
 
 Typed models keep connections and their evidence status independent from coordinates. Coordinates are authored separately for mobile where reducing a desktop diagram would make labels unreadable. Orthogonal routes and the underlying graph are checked together. The detailed topology offers a keyboard-operable SVG, native modal, selected-node details and a text transcript.
 
-The small explorer is the only diagram that needs React state. Static illustrations use CSS for restrained flow motion with reduced-motion and static fallbacks. The topology uses an observer to pause motion offscreen.
+Shared controls coordinate all illustrative flows. A compact current-step panel sits above the full diagram and keeps the original endpoints and relationship evidence. The caption and highlighted path share one animation clock. Each step stays visible for eight seconds, and flows repeat in their authored order while at least 95% of the panel is visible. The pause button and hidden-tab handling suspend that clock. Overlaid captions reserve room for the longest explanation without exposing hidden captions to assistive technology. Reduced-motion users can read all steps in the transcript. Inventory links center and focus the selected machine in the complete topology.
 
 ## Evidence and test boundaries
 

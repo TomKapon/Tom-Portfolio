@@ -10,7 +10,7 @@
     "dev": "pnpm --parallel --filter @portfolio/web --filter @portfolio/api dev",
     "build": "pnpm --filter @portfolio/web build && pnpm --filter @portfolio/api build",
     "lint": "eslint . --max-warnings=0 && node scripts/pipeline.ts --check",
-    "typecheck": "pnpm --filter @portfolio/web typecheck && tsc --noEmit",
+    "typecheck": "pnpm --filter @portfolio/web typecheck && tsc --noEmit && tsc --project apps/api/tsconfig.json --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:component": "vitest run --project component",

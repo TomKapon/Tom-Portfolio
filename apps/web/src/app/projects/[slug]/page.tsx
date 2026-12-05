@@ -1,16 +1,34 @@
 import { notFound } from "next/navigation";
-import { categoryLabels, findProject, projects } from "@portfolio/content";
+import { categoryLabels, findProject } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
-import { caseStudies } from "../../../content/case-studies";
+import { dnsAccount } from "../../../content/portfolio-copy";
+import { snapshotNote, uncertainties } from "../../../content/homelab";
+import { profile } from "../../../content/profile";
+import {
+  HomelabInventory,
+  PhysicalInventory,
+} from "../../../features/diagrams/homelab-inventory";
+import {
+  homeNetwork,
+  homeNarrow,
+  homeWide,
+  servicesLayout,
+  servicesNarrow,
+  serviceView,
+} from "../../../features/diagrams/lab-views";
+import { caseStudies, reviewedEvidence } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import {
   auditedOn,
   detailed,
   detailedLayout,
+  detailedNarrow,
   observability,
   observabilityLayout,
+  observabilityNarrow,
   publishing,
   publishingLayout,
+  publishingNarrow,
 } from "../../../features/diagrams/infrastructure";
 import {
   validationJobs,
@@ -38,7 +56,9 @@ export default async function CaseStudyPage({ params }: Props) {
   const caseStudy = caseStudies[project.slug];
   const homelab = project.category === "infrastructure";
   const delivery = project.category === "software";
-  const nextProject = homelab ? projects[1] : projects[0];
+  const nextProject = findProject(
+    homelab ? "portfolio-ci-cd-testing" : "infrastructure-security-homelab",
+  )!;
 
   return (
     <article className="shell interior">
@@ -53,43 +73,115 @@ export default async function CaseStudyPage({ params }: Props) {
           <Tags technologies={project.technologies} />
         </div>
         {homelab && (
-          <aside className="audit-panel" aria-label="Audit snapshot">
-            <p className="eyebrow">Audit snapshot</p>
+          <aside className="audit-panel" aria-label="Inventory snapshot">
+            <p className="eyebrow">Inventory snapshot</p>
             <p>{auditedOn}</p>
             <Metrics />
           </aside>
         )}
       </header>
+      {homelab && (
+        <section className="case-overview" id="dns-troubleshooting">
+          <h2>Tracing a DNS timeout</h2>
+          <div>
+            {dnsAccount.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="case-overview">
         <div>
           <p className="eyebrow">Overview</p>
           <h2>{caseStudy.heading}</h2>
         </div>
-        <p>{caseStudy.introduction}</p>
+        <div>
+          {caseStudy.introduction.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </div>
       </section>
       {homelab && (
         <>
-          <section className="case-diagram" aria-labelledby="topology-title">
-            <h2 id="topology-title">Verified logical topology</h2>
+          <nav className="diagram-jumps" aria-label="Homelab views">
+            <TextLink href="#home-network">Home network</TextLink>
+            <TextLink href="#topology">Proxmox topology</TextLink>
+            <TextLink href="#services">Services by machine</TextLink>
+            <TextLink href="#publishing">Publishing and observability</TextLink>
+          </nav>
+          <section
+            className="case-diagram"
+            id="home-network"
+            aria-labelledby="home-network-title"
+          >
+            <h2 id="home-network-title">Home network</h2>
+            <p className="audit-date">{snapshotNote}</p>
+            <DiagramFigure
+              diagram={homeNetwork}
+              layout={homeWide}
+              mobile={homeNarrow}
+            />
+            <PhysicalInventory />
+          </section>
+          <section
+            className="case-diagram"
+            id="topology"
+            aria-labelledby="topology-title"
+          >
+            <h2 id="topology-title">Proxmox topology</h2>
             <DiagramFigure
               diagram={detailed}
               layout={detailedLayout}
+              mobile={detailedNarrow}
               interactive
-              note={`Inventory / ${auditedOn}`}
+              inventoryLinks
+              note={`Inventory snapshot · ${auditedOn}`}
             />
           </section>
-          <div className="case-diagram-grid">
+          <section
+            className="case-diagram"
+            id="services"
+            aria-labelledby="services-title"
+          >
+            <h2 id="services-title">Services by machine</h2>
+            <HomelabInventory />
             <DiagramFigure
-              diagram={publishing}
-              layout={publishingLayout}
-              note="Request paths and identity"
+              diagram={serviceView}
+              layout={servicesLayout}
+              mobile={servicesNarrow}
             />
-            <DiagramFigure
-              diagram={observability}
-              layout={observabilityLayout}
-              note="Metrics and availability"
-            />
-          </div>
+          </section>
+          <section
+            className="case-diagram"
+            id="publishing"
+            aria-labelledby="publishing-title"
+          >
+            <h2 id="publishing-title">Publishing and observability</h2>
+            <div className="case-diagram-grid">
+              <DiagramFigure
+                diagram={publishing}
+                layout={publishingLayout}
+                mobile={publishingNarrow}
+                note="Request paths and identity"
+              />
+              <DiagramFigure
+                diagram={observability}
+                layout={observabilityLayout}
+                mobile={observabilityNarrow}
+                note="Metrics and availability"
+              />
+            </div>
+            <details className="inventory-card">
+              <summary>
+                <strong>Unverified and historical details</strong>
+              </summary>
+              <ul className="uncertainty-list">
+                {uncertainties.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </details>
+          </section>
         </>
       )}
       {delivery && (
@@ -99,7 +191,7 @@ export default async function CaseStudyPage({ params }: Props) {
             diagram={pipeline}
             layout={pipelineWide}
             mobile={pipelineNarrow}
-            note="Illustrative workflow"
+            note="From a change to a release"
           />
           <dl className="lane-list">
             {validationJobs.map((checks, index) => {
@@ -114,6 +206,42 @@ export default async function CaseStudyPage({ params }: Props) {
               );
             })}
           </dl>
+          <div className="case-evidence">
+            <h3>Workflow evidence</h3>
+            <p>
+              These runs checked revision{" "}
+              <code>{reviewedEvidence.revision.slice(0, 7)}</code> on{" "}
+              {reviewedEvidence.date} in draft PR #5. They cover that reviewed
+              revision and its test scenarios.
+            </p>
+            <ul className="evidence-links">
+              {(
+                [
+                  ["Validation run", reviewedEvidence.validation],
+                  ["Browser and runtime run", reviewedEvidence.browser],
+                  ["Security checks run", reviewedEvidence.security],
+                  ["CodeQL run", reviewedEvidence.codeql],
+                  ["Dependency review run", reviewedEvidence.dependencyReview],
+                ] as const
+              ).map(([label, run]) => (
+                <li key={run}>
+                  <TextLink href={`${profile.repository}/actions/runs/${run}`}>
+                    {label}
+                  </TextLink>
+                </li>
+              ))}
+              <li>
+                <TextLink
+                  href={`${profile.repository}/tree/${reviewedEvidence.revision}/.github/workflows`}
+                >
+                  Workflow files at the reviewed revision
+                </TextLink>
+              </li>
+              <li>
+                <TextLink href={profile.repository}>Portfolio source</TextLink>
+              </li>
+            </ul>
+          </div>
         </section>
       )}
       <div className="case-narrative">

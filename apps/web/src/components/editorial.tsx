@@ -1,36 +1,50 @@
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { inventory } from "../features/diagrams/infrastructure";
 
-export function TextLink({
+function EditorialLink({
   href,
   children,
+  className,
 }: {
   href: string;
   children: ReactNode;
+  className: string;
 }) {
-  return (
-    <Link className="text-link" href={href}>
+  const external = href.startsWith("https://");
+  const Icon = external
+    ? ArrowUpRight
+    : href === "#top"
+      ? ArrowUp
+      : href.startsWith("#")
+        ? ArrowDown
+        : ArrowRight;
+  const content = (
+    <>
       {children}
-      <ArrowUpRight size={15} aria-hidden="true" />
+      <Icon size={15} aria-hidden="true" />
+    </>
+  );
+  return external || href.startsWith("#") ? (
+    <a className={className} href={href}>
+      {content}
+    </a>
+  ) : (
+    <Link className={className} href={href}>
+      {content}
     </Link>
   );
 }
 
-export function PrimaryLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <Link className="button button--primary" href={href}>
-      {children}
-      <ArrowDown size={14} aria-hidden="true" />
-    </Link>
-  );
+type EditorialLinkProps = { href: string; children: ReactNode };
+
+export function TextLink(props: EditorialLinkProps) {
+  return <EditorialLink {...props} className="text-link" />;
+}
+
+export function PrimaryLink(props: EditorialLinkProps) {
+  return <EditorialLink {...props} className="button button--primary" />;
 }
 
 export function Metrics({ className = "" }: { className?: string }) {

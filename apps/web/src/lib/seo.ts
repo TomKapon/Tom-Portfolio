@@ -23,7 +23,7 @@ export function pageMetadata(
 ): Metadata {
   const fullTitle =
     path === "/"
-      ? "Tom Kapon — Personal Technology Portfolio"
+      ? "Tom Kapon — Software, Linux & DevSecOps"
       : `${title} | Tom Kapon`;
   return {
     title: fullTitle,

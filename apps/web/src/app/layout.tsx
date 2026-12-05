@@ -3,9 +3,11 @@ import { headers } from "next/headers";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { SiteFooter, SiteHeader } from "../components/site-chrome";
+import { siteDescription } from "../content/portfolio-copy";
 import { profile } from "../content/profile";
 import { pageMetadata, personStructuredData, siteOrigin } from "../lib/seo";
 import "../styles/globals.css";
+import "../styles/diagrams.css";
 
 const display = localFont({
   src: "../../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2",
@@ -34,11 +36,7 @@ export const viewport: Viewport = {
 };
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
-  ...pageMetadata(
-    profile.name,
-    "Software development, Linux infrastructure, cybersecurity and AI-assisted engineering.",
-    "/",
-  ),
+  ...pageMetadata(profile.name, siteDescription, "/"),
 };
 
 export default async function RootLayout({

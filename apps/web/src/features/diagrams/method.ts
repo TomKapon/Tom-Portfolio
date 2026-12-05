@@ -1,152 +1,145 @@
-import { horizontalBox as box } from "./model";
+import { flowStep, horizontalBox as box } from "./model";
 import type { Diagram, DiagramLayout } from "./model";
 
 export const method: Diagram = {
-  title: "Human-supervised engineering loop",
+  title: "How I use AI in the work",
   description:
-    "Define a technical objective, inspect the environment, plan with AI assistance, implement the change, check it automatically and review the evidence. Human review loops back to investigation when the results call for more work.",
+    "An example of examining evidence, choosing an approach, implementing it and checking the result. Review can lead to another investigation.",
   entities: {
-    objective: {
-      label: "Technical objective",
-      kind: "terminal",
-      detail: "Set a goal and decide what evidence would demonstrate success.",
-    },
-    investigation: {
-      label: "Investigation",
+    inspect: {
+      label: "Inspect the problem",
       kind: "monitor",
-      detail:
-        "Read the existing code, configuration, documentation and test evidence.",
+      detail: "Read the code, configuration, logs or tests.",
     },
-    plan: {
-      label: "AI-assisted plan",
+    compare: {
+      label: "Compare approaches",
       kind: "terminal",
-      detail: "Use AI to compare approaches and examine trade-offs.",
+      detail: "Compare the proposed changes against what the system needs.",
     },
-    implementation: {
-      label: "Implementation",
+    change: {
+      label: "Make a change",
       kind: "commit",
-      detail: "Apply focused changes against the agreed objective.",
+      detail: "Implement a focused change.",
     },
     checks: {
-      label: "Automated checks",
+      label: "Run checks",
       kind: "check",
-      detail: "Run tests and inspect output against the expected behavior.",
+      detail: "Run the applicable tests and read their outputs.",
     },
     review: {
-      label: "Human review",
+      label: "Review the result",
       kind: "identity",
-      detail: "Review the result and investigate any remaining uncertainty.",
-    },
-    result: {
-      label: "Validated result",
-      kind: "check",
-      detail: "Accept the result when the available evidence supports it.",
+      detail: "Check that the implementation and the evidence agree.",
     },
   },
   edges: [
-    { from: "objective", to: "investigation" },
-    { from: "investigation", to: "plan" },
-    { from: "plan", to: "implementation" },
-    { from: "implementation", to: "checks" },
+    { from: "inspect", to: "compare" },
+    { from: "compare", to: "change" },
+    { from: "change", to: "checks" },
     { from: "checks", to: "review" },
-    { from: "review", to: "result" },
     {
       from: "review",
-      to: "investigation",
+      to: "inspect",
       relation: "conceptual",
-      label: "Review feedback",
+      label: "Revise and check again",
+    },
+  ],
+  flows: [
+    {
+      label: "Example implementation review",
+      steps: [
+        flowStep(
+          "Use repository or runtime evidence to understand the issue, then compare possible changes.",
+          ["inspect", "compare"],
+        ),
+        flowStep("Implement the approach that fits the evidence.", [
+          "compare",
+          "change",
+        ]),
+        flowStep(
+          "Run the tests or checks that can tell whether the change works.",
+          ["change", "checks"],
+        ),
+        flowStep("Review the results against the intended behavior.", [
+          "checks",
+          "review",
+        ]),
+        flowStep(
+          "If the result is incomplete, investigate again and revise the change.",
+          ["review", "inspect"],
+        ),
+      ],
     },
   ],
 };
 
 export const methodWide: DiagramLayout = {
-  width: 820,
-  height: 235,
+  width: 780,
+  height: 219,
   nodes: {
-    objective: box(18, 22, 175, 60),
-    investigation: box(215, 22, 175, 60),
-    plan: box(412, 22, 175, 60),
-    implementation: box(609, 22, 193, 60),
-    checks: box(609, 139, 193, 60),
-    review: box(412, 139, 175, 60),
-    result: box(215, 139, 175, 60),
+    inspect: box(18, 20, 208, 60),
+    compare: box(285, 20, 208, 60),
+    change: box(552, 20, 208, 60),
+    checks: box(552, 132, 208, 60),
+    review: box(285, 132, 208, 60),
   },
   routes: [
     [
-      [193, 52],
-      [215, 52],
+      [226, 50],
+      [285, 50],
     ],
     [
-      [390, 52],
-      [412, 52],
+      [493, 50],
+      [552, 50],
     ],
     [
-      [587, 52],
-      [609, 52],
+      [656, 80],
+      [656, 132],
     ],
     [
-      [705, 82],
-      [705, 139],
+      [552, 162],
+      [493, 162],
     ],
     [
-      [609, 169],
-      [587, 169],
-    ],
-    [
-      [412, 169],
-      [390, 169],
-    ],
-    [
-      [499, 139],
-      [499, 110],
-      [302, 110],
-      [302, 82],
+      [285, 162],
+      [122, 162],
+      [122, 80],
     ],
   ],
+  labels: [{ edge: 4, x: 173, y: 138, width: 174 }],
 };
 
 export const methodNarrow: DiagramLayout = {
   width: 352,
-  height: 412,
+  height: 327,
   nodes: {
-    objective: box(13, 18, 157, 68),
-    investigation: box(184, 18, 155, 68),
-    plan: box(184, 118, 155, 68),
-    implementation: box(13, 118, 157, 68),
-    checks: box(13, 221, 157, 68),
-    review: box(184, 221, 155, 68),
-    result: box(184, 324, 155, 68),
+    inspect: box(13, 20, 150, 67),
+    compare: box(187, 20, 150, 67),
+    change: box(187, 119, 150, 67),
+    checks: box(187, 218, 150, 67),
+    review: box(13, 218, 150, 67),
   },
   routes: [
     [
-      [170, 52],
-      [184, 52],
+      [163, 53],
+      [187, 53],
     ],
     [
-      [261, 86],
-      [261, 118],
+      [262, 87],
+      [262, 119],
     ],
     [
-      [184, 152],
-      [170, 152],
+      [262, 186],
+      [262, 218],
     ],
     [
-      [91, 186],
-      [91, 221],
+      [187, 251],
+      [163, 251],
     ],
     [
-      [170, 255],
-      [184, 255],
-    ],
-    [
-      [261, 289],
-      [261, 324],
-    ],
-    [
-      [339, 255],
-      [346, 255],
-      [346, 52],
-      [339, 52],
+      [88, 218],
+      [88, 87],
     ],
   ],
+  labels: [{ edge: 4, x: 88, y: 152, width: 148 }],
 };

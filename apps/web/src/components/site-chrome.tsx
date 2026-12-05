@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUp, ArrowUpRight, GitBranch } from "lucide-react";
+import { TextLink } from "./editorial";
 import { profile } from "../content/profile";
 
 export function SiteHeader() {
@@ -17,16 +17,17 @@ export function SiteHeader() {
           <Link href="/projects" prefetch={false}>
             Work
           </Link>
+          <Link
+            href="/projects/infrastructure-security-homelab"
+            prefetch={false}
+          >
+            Homelab
+          </Link>
           <Link href="/about" prefetch={false}>
             About
           </Link>
-          <Link href="/#contact" prefetch={false}>
-            Contact
-          </Link>
+          <TextLink href={profile.github}>GitHub</TextLink>
         </nav>
-        <a className="button button--quiet nav-github" href={profile.github}>
-          GitHub <ArrowUpRight size={13} aria-hidden="true" />
-        </a>
       </div>
     </header>
   );
@@ -35,30 +36,16 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer id="contact" className="site-footer">
-      <div className="shell">
-        <div className="contact-content">
-          <div>
-            <p className="eyebrow">Contact</p>
-            <h2>
-              Let’s talk
-              <br className="footer-break" /> systems.
-            </h2>
-            <p>
-              I’m interested in infrastructure security, DevSecOps and the
-              problems that bring them together.
-            </p>
-          </div>
-          <a className="contact-link" href={profile.github}>
-            <GitBranch size={20} aria-hidden="true" /> GitHub{" "}
-            <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
-        </div>
-        <div className="footer-line">
-          <span>TK. / Tom Kapon</span>
-          <a href="#top">
-            Back to top <ArrowUp size={13} aria-hidden="true" />
-          </a>
-        </div>
+      <div className="shell footer-content" id="source">
+        <p>
+          I document the systems I run and the checks that go into this site.
+        </p>
+        <nav className="footer-links" aria-label="Footer">
+          <TextLink href="/projects">Work</TextLink>
+          <TextLink href={profile.repository}>Portfolio source</TextLink>
+          <TextLink href={profile.github}>GitHub profile</TextLink>
+          <TextLink href="#top">Back to top</TextLink>
+        </nav>
       </div>
     </footer>
   );

@@ -10,19 +10,26 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Tom Kapon" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Explore my work" }),
-  ).toBeVisible();
+  const action = page.getByRole("link", { name: "Explore my work" });
+  await expect(action).toHaveAttribute("href", "#work");
   const portrait = page.locator(".portrait-image");
+  await expect(portrait).toHaveAttribute("alt", "Tom Kapon");
   await expect(portrait).toHaveJSProperty("complete", true);
   expect(
     await portrait.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(0);
-  await page.getByRole("link", { name: "Explore my work" }).click();
+  await action.click();
   await expect(page).toHaveURL(/#work$/);
-  await page
-    .getByRole("link", { name: "Explore the homelab case study" })
-    .click();
+  await expect(
+    page.getByRole("heading", { name: "Selected work" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Read the DNS account" }).click();
+  await expect(page).toHaveURL(
+    /infrastructure-security-homelab#dns-troubleshooting$/,
+  );
+  await expect(page.locator("#dns-troubleshooting")).toContainText(
+    "After the correction",
+  );
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -34,13 +41,18 @@ test("renders the portfolio and navigates to verified work and background", asyn
     .getByRole("link", { name: "About" })
     .click();
   await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Contact" })
-    .click();
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  await expect(primary.getByRole("link", { name: "Homelab" })).toHaveAttribute(
+    "href",
+    "/projects/infrastructure-security-homelab",
+  );
+  await expect(primary.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/TomKapon",
+  );
   await expect(
-    page.locator("footer").getByRole("link", { name: "GitHub" }),
-  ).toHaveAttribute("href", "https://github.com/TomKapon");
+    page.locator("footer").getByRole("link", { name: "Portfolio source" }),
+  ).toHaveAttribute("href", "https://github.com/TomKapon/Tom-Portfolio");
   expect(pageErrors).toEqual([]);
 });
 
@@ -48,43 +60,42 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   page,
 }) => {
   await page.goto("/projects/infrastructure-security-homelab");
-  const topology = page.getByRole("region", {
-    name: "Scrollable topology",
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
     exact: true,
   });
   const node = topology.getByRole("button", {
-    name: "OPNsense Virtual firewall",
-    exact: true,
+    name: /^OPNsense VM 104/,
   });
   await node.focus();
   await page.keyboard.press("Enter");
   await expect(node).toHaveAttribute("aria-pressed", "true");
   await expect(
     page
-      .getByText("Routes production, DMZ and staging.", { exact: false })
+      .getByText("All four interfaces belong to this VM.", { exact: false })
       .filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(node).toHaveAttribute("aria-pressed", "false");
-  const expand = page.getByRole("button", { name: "Expand", exact: true });
+  const expand = page
+    .locator("#topology")
+    .getByRole("button", { name: "Expand diagram", exact: true });
   await expand.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("heading", { name: "Verified logical topology" }),
+    dialog.getByRole("heading", { name: "Proxmox topology" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(expand).toBeFocused();
   await page
+    .locator("#topology")
     .getByText("Read diagram description", { exact: true })
-    .first()
     .click();
-  await expect(
-    page.getByText("The Plex LXC is attached to the home LAN bridge.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.locator("#topology .diagram-relationships")).toContainText(
+    "Plex.",
+  );
 });
 
 test("fits mobile, offers touch-sized navigation and honors reduced motion", async ({
@@ -104,14 +115,121 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  const animations = await page
-    .locator(".diagram-trace")
-    .evaluateAll((paths) =>
-      paths.map((path) => getComputedStyle(path).animationName),
-    );
-  expect(new Set(animations)).toEqual(new Set(["none"]));
+  await expect(page.locator(".diagram-trace")).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-diagram="Homelab logical map"]')
+      .getByText("Read all steps"),
+  ).toBeVisible();
   await primary.getByRole("link", { name: "Work" }).click();
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
+});
+
+test("keeps the mobile introduction and primary action before the portrait", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const hero = page.getByRole("region", { name: "Tom Kapon" });
+  for (const part of [
+    hero.getByRole("heading", { name: "Tom Kapon" }),
+    hero.locator(".hero-headline"),
+    hero.locator(".hero-description"),
+    hero.getByRole("link", { name: "Explore my work" }),
+  ]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+  const action = await hero
+    .getByRole("link", { name: "Explore my work" })
+    .boundingBox();
+  const portrait = await hero
+    .getByRole("img", { name: "Tom Kapon" })
+    .boundingBox();
+  expect(action!.height).toBeGreaterThanOrEqual(44);
+  expect(portrait!.y).toBeGreaterThan(action!.y + action!.height);
+  for (const width of [320, 768, 805, 860, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await expect(
+    hero.getByRole("link", { name: "Explore my work" }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("keeps the homelab diagrams readable and selectable on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  const plots = page.locator(".diagram-scroll .diagram-svg:visible");
+  expect(await plots.count()).toBe(5);
+  const sizing = await plots.evaluateAll((elements) =>
+    elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const box = svg.getBoundingClientRect();
+      const label = svg.querySelector(".diagram-label");
+      return {
+        left: box.left,
+        right: box.right,
+        labelSize:
+          (Number.parseFloat(getComputedStyle(label!).fontSize) * box.width) /
+          svg.viewBox.baseVal.width,
+      };
+    }),
+  );
+  for (const plot of sizing) {
+    expect(plot.left).toBeGreaterThanOrEqual(0);
+    expect(plot.right).toBeLessThanOrEqual(390);
+    expect(plot.labelSize).toBeGreaterThanOrEqual(13.5);
+  }
+
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
+    exact: true,
+  });
+  const production = topology.getByRole("button", {
+    name: /^vmbr1 /,
+  });
+  await production.click();
+  await expect(production).toHaveAttribute("aria-pressed", "true");
+  const unrelated = topology.getByRole("button", { name: /^RHEL staging/i });
+  await expect(unrelated).toHaveAttribute("data-dimmed", "true");
+  await expect(unrelated).toHaveCSS("opacity", "1");
+  await expect(unrelated.locator(".diagram-label")).toHaveCSS(
+    "fill",
+    "rgb(241, 244, 246)",
+  );
+  await unrelated.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(unrelated).toBeFocused();
+  await expect(unrelated.locator("rect").first()).toHaveCSS(
+    "stroke",
+    "rgb(255, 241, 218)",
+  );
+
+  await expect(
+    topology.locator(".diagram-edge-label:visible").first(),
+  ).toBeVisible();
+  await page
+    .locator("#topology")
+    .getByRole("button", { name: "Reset", exact: true })
+    .click();
+  await expect(production).toHaveAttribute("aria-pressed", "false");
 });
 
 test("keeps historical URLs usable and all internal content links reachable", async ({
