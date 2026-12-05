@@ -2,7 +2,7 @@ import { getImageProps } from "next/image";
 import { findProject } from "@portfolio/content";
 import { PrimaryLink, SecondaryLink, TextLink } from "../components/editorial";
 import { releaseEvidence } from "../content/case-studies";
-import { profile, publicLinks } from "../content/profile";
+import { profile } from "../content/profile";
 import {
   aiCopy,
   backgroundCopy,
@@ -48,12 +48,7 @@ function Hero() {
           </p>
           <div className="hero-actions">
             <PrimaryLink href="#work">View my work</PrimaryLink>
-            {publicLinks.contact && (
-              <SecondaryLink href={publicLinks.contact}>
-                Contact me
-              </SecondaryLink>
-            )}
-            {publicLinks.cv && <TextLink href={publicLinks.cv}>CV</TextLink>}
+            <SecondaryLink href="#contact">Contact me</SecondaryLink>
           </div>
         </div>
         <div className="hero-portrait">
@@ -134,7 +129,6 @@ export default function Homepage() {
             diagram={overview}
             layout={overviewWide}
             mobile={overviewNarrow}
-            note="Illustrative route"
           />
         </details>
       </section>

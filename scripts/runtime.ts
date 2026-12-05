@@ -44,6 +44,10 @@ export async function checkWeb(
     response.headers.get("content-security-policy") ?? "",
     /script-src 'self' 'nonce-[a-zA-Z0-9+/=]+' 'strict-dynamic'/,
   );
+  assert.match(
+    response.headers.get("content-security-policy") ?? "",
+    /form-action 'self'/,
+  );
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   if (preview) {
     assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/);

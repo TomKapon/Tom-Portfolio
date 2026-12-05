@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
     "worker-src 'none'",
     "base-uri 'none'",
     "frame-ancestors 'none'",
-    "form-action 'none'",
+    "form-action 'self'",
   ].join("; ");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);

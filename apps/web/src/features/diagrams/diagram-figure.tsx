@@ -1,6 +1,6 @@
 import { DiagramControls } from "./diagram-controls";
 import { DiagramPlot } from "./diagram-plot";
-import { relationLabels } from "./model";
+
 import type { Diagram, DiagramLayout } from "./model";
 
 export function DiagramFigure({
@@ -18,9 +18,6 @@ export function DiagramFigure({
   inventoryLinks?: boolean;
   note?: string;
 }) {
-  const relations = [
-    ...new Set(diagram.edges.map((edge) => edge.relation ?? "verified")),
-  ];
   return (
     <figure className="diagram-figure">
       <figcaption className="diagram-caption">
@@ -63,16 +60,6 @@ export function DiagramFigure({
           <DiagramPlot diagram={diagram} layout={layout} />
         </div>
       )}
-      {relations.length > 1 && (
-        <ul className="diagram-legend" aria-label="Connection legend">
-          {relations.map((relation) => (
-            <li key={relation}>
-              <span data-relation={relation} />
-              {relationLabels[relation]}
-            </li>
-          ))}
-        </ul>
-      )}
       <details className="diagram-transcript">
         <summary>Read diagram description</summary>
         <p>{diagram.description}</p>
@@ -80,8 +67,7 @@ export function DiagramFigure({
           {diagram.edges.map((edge) => (
             <li key={edge.from + "-" + edge.to}>
               <strong>{diagram.entities[edge.from].label}</strong> —{" "}
-              {edge.label ?? relationLabels[edge.relation ?? "verified"]} —{" "}
-              {diagram.entities[edge.to].label}.
+              {edge.label ?? "Connects to"} — {diagram.entities[edge.to].label}.
             </li>
           ))}
         </ul>

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { categoryLabels, findProject } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
 import { dnsAnchor } from "../../../content/portfolio-copy";
-import { snapshotNote, uncertainties } from "../../../content/homelab";
+
 import { profile } from "../../../content/profile";
 import {
   HomelabInventory,
@@ -24,7 +24,6 @@ import {
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import { PortfolioDomainMap } from "../../../features/diagrams/portfolio-domain-map";
 import {
-  auditedOn,
   detailed,
   detailedLayout,
   detailedNarrow,
@@ -78,9 +77,8 @@ export default async function CaseStudyPage({ params }: Props) {
           <Tags technologies={project.technologies} />
         </div>
         {homelab && (
-          <aside className="audit-panel" aria-label="Inventory snapshot">
-            <p className="eyebrow">Inventory snapshot</p>
-            <p>{auditedOn}</p>
+          <aside className="audit-panel" aria-label="Lab overview">
+            <p className="eyebrow">Lab overview</p>
             <Metrics />
           </aside>
         )}
@@ -114,7 +112,6 @@ export default async function CaseStudyPage({ params }: Props) {
                 ))}
               </section>
             ))}
-            <p className="dns-scope">{dnsCaseStudy.scope}</p>
           </div>
         </section>
       )}
@@ -143,7 +140,6 @@ export default async function CaseStudyPage({ params }: Props) {
             aria-labelledby="home-network-title"
           >
             <h2 id="home-network-title">Home network</h2>
-            <p className="audit-date">{snapshotNote}</p>
             <DiagramFigure
               diagram={homeNetwork}
               layout={homeWide}
@@ -163,7 +159,6 @@ export default async function CaseStudyPage({ params }: Props) {
               mobile={detailedNarrow}
               interactive
               inventoryLinks
-              note={`Inventory snapshot · ${auditedOn}`}
             />
           </section>
           <section
@@ -199,16 +194,6 @@ export default async function CaseStudyPage({ params }: Props) {
                 note="Metrics and availability"
               />
             </div>
-            <details className="inventory-card">
-              <summary>
-                <strong>Unverified and historical details</strong>
-              </summary>
-              <ul className="uncertainty-list">
-                {uncertainties.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </details>
           </section>
         </>
       )}

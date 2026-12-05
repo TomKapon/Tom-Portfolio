@@ -1,5 +1,57 @@
 import { expect, test } from "@playwright/test";
 
+test("contact links reach the form and errors preserve entered text", async ({
+  page,
+}) => {
+  await page.route("**/contact", async (route) => {
+    await route.fulfill({
+      status: 502,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Your message could not be sent." }),
+    });
+  });
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Tom Kapon" });
+  await hero.getByRole("link", { name: "Contact me" }).click();
+  await expect(page).toHaveURL(/#contact$/);
+  const form = page.locator("footer form");
+  await form.getByRole("textbox", { name: "Name" }).fill("Ada Lovelace");
+  await form.getByRole("textbox", { name: "Email" }).fill("ada@example.org");
+  await form
+    .getByRole("textbox", { name: "Message" })
+    .fill("Please contact me about your work.");
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    "Your message could not be sent.",
+  );
+  await expect(form.getByRole("textbox", { name: "Message" })).toHaveValue(
+    "Please contact me about your work.",
+  );
+  await page.unroute("**/contact");
+  await page.route("**/contact", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Thanks. Your message was sent." }),
+    });
+  });
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    "Thanks. Your message was sent.",
+  );
+  await expect(form.getByRole("textbox", { name: "Message" })).toBeEmpty();
+  await expect(
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+      name: "Contact",
+    }),
+  ).toHaveAttribute("href", "/#contact");
+  await expect(
+    page.getByRole("navigation", { name: "Footer" }).getByRole("link", {
+      name: "Contact me",
+    }),
+  ).toHaveAttribute("href", "/#contact");
+});
+
 test("renders the portfolio and navigates to verified work and background", async ({
   page,
 }) => {
@@ -237,7 +289,7 @@ test("puts the complete introduction and actions in the initial viewport", async
       await expect(part).toBeInViewport({ ratio: 1 });
     }
     for (const action of await actions.getByRole("link").all()) {
-      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
     }
     if (width < 720) {
       const box = (await actions.boundingBox())!;

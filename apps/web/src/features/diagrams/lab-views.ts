@@ -11,19 +11,19 @@ const [, router, , , host] = physicalInventory;
 export const homeNetwork: Diagram = {
   title: "Home network",
   description:
-    "The Home LAN groups the switch, access point, workstation and clients without assuming exact cabling. The Proxmox uplink reaches vmbr0, which carries management, Plex and the OPNsense WAN attachment.",
+    "The Home LAN groups the switch, access point, workstation and clients. The Proxmox uplink reaches vmbr0, which carries management, Plex and the OPNsense WAN attachment.",
   entities: {
     gateway: {
       label: router[0],
       kind: "router",
       detail: router[1],
-      subtitle: "Reported gateway",
+      subtitle: "Home gateway",
     },
     lan: {
       label: "Home LAN",
       kind: "zone",
       detail:
-        "MikroTik switching, ASUS ROG access point and CachyOS workstation are recorded. Exact attachments are unverified.",
+        "The Home LAN includes MikroTik switching, an ASUS ROG access point and a CachyOS workstation.",
     },
     bridge: {
       label: "vmbr0",
@@ -34,15 +34,13 @@ export const homeNetwork: Diagram = {
     client: {
       label: "Home LAN client",
       kind: "terminal",
-      detail:
-        "An illustrative Home LAN client; its exact attachment and online state are not shown.",
+      detail: "A client on the Home LAN.",
     },
     plex: {
       label: "Plex · CT 115",
       kind: "server",
       guestId: "ct-115",
-      detail:
-        "Plex Media Server was active and enabled. Storage was unverified.",
+      detail: "Plex Media Server on the home network.",
     },
     management: {
       label: "Proxmox management",
@@ -103,10 +101,7 @@ export const homeNetwork: Diagram = {
     {
       label: "Home LAN to Plex",
       steps: [
-        flowStep("A representative client is on the same home LAN as Plex.", [
-          "client",
-          "lan",
-        ]),
+        flowStep("A home client connects to Plex.", ["client", "lan"]),
         flowStep("The request reaches vmbr0 over the Proxmox uplink.", [
           "lan",
           "bridge",
@@ -236,7 +231,7 @@ const serviceEntities = Object.fromEntries(
               subtitle: `${guest.type} ${guest.id.slice(3)}`,
               kind: service.id.endsWith("-db") ? "database" : "server",
               guestId: guest.id,
-              detail: `${service.state}. ${guest.note}`,
+              detail: `${service.label} on ${guest.name}`,
             } satisfies Entity,
           ]),
       ),
@@ -246,7 +241,7 @@ const serviceEntities = Object.fromEntries(
 export const serviceView: Diagram = {
   title: "Services by machine",
   description:
-    "The diagram shows the inspected dependencies on the Dev Server and Deployment Server. The expandable inventory covers every machine and recorded service.",
+    "The diagram shows service dependencies on the Dev Server and Deployment Server. The expandable inventory lists each machine and its services.",
   entities: serviceEntities,
   edges: serviceDependencies.map(({ from, to, kind }) => ({
     from,
@@ -271,10 +266,10 @@ export const serviceView: Diagram = {
     {
       label: "Guacamole dependencies",
       steps: [
-        flowStep(
-          "Guacamole uses guacd. This dependency was inspected before VM 101 was stopped at the final check.",
-          ["guacamole", "guacd"],
-        ),
+        flowStep("Guacamole uses guacd for remote desktop connections.", [
+          "guacamole",
+          "guacd",
+        ]),
         flowStep("Guacamole also uses its own PostgreSQL database on VM 101.", [
           "guacamole",
           "guacamole-db",
@@ -293,7 +288,7 @@ export const servicesLayout: DiagramLayout = {
       y: 10,
       w: 350,
       h: 250,
-      label: "VM 101 · STOPPED AT FINAL CHECK",
+      label: "VM 101 · DEV SERVER",
       tone: "host",
     },
     {

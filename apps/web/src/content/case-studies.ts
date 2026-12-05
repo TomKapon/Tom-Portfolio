@@ -89,8 +89,6 @@ export const dnsCaseStudy = {
       ],
     },
   ] satisfies { title: string; paragraphs: readonly DnsParagraph[] }[],
-  scope:
-    "The retained account identifies the permissions I added and the responses I observed. The exact filtering device and full rule configuration are unknown.",
 };
 
 // A verified, completed production release example, not a live status badge.

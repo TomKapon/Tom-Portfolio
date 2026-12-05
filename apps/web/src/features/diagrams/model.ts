@@ -78,9 +78,9 @@ export interface DiagramLayout {
 }
 
 export const relationLabels: Record<Relation, string> = {
-  verified: "Recorded relationship",
-  conceptual: "Illustrative / unverified path",
-  historical: "Previously used",
+  verified: "Connection",
+  conceptual: "Connection",
+  historical: "Metrics path",
 };
 
 export function connectionPath(points: readonly Point[]) {

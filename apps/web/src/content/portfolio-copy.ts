@@ -46,7 +46,7 @@ export const featuredStories = [
 
 export const labIntroduction = [
   "I run this lab to give myself a place to administer Linux, deploy services, and work through network and application problems. The bare-metal Proxmox host has one physical connection to the home network. OPNsense handles routing and filtering between its home LAN, production, DMZ, and staging interfaces.",
-  "The bridge layout gives the reverse proxy a DMZ attachment and the RHEL staging VM its own attachment. The deployment and monitoring guests sit on the production bridge. Plex and Proxmox management share the home LAN bridge with the OPNsense WAN interface. The diagrams show these configured placements and label the paths that still need verification.",
+  "The reverse proxy attaches to the DMZ bridge, and the RHEL staging VM attaches to the staging bridge. Deployment and monitoring guests use production. Plex and Proxmox management share the home LAN bridge with the OPNsense WAN interface.",
 ];
 
 export const deliveryCopy = [

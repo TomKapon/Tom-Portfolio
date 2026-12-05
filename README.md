@@ -25,6 +25,10 @@ The pipeline case study explains those checks and how I use preview deployments 
 - **Cybersecurity analysis:** I'm studying Hack The Box Academy's Junior Cybersecurity Analyst path, covering offensive and defensive fundamentals. My certification goal is HTB CJCA.
 - **Penetration testing:** Practical penetration testing and reporting are part of my learning goals. After CJCA, I plan to work toward HTB CPTS.
 
+## Contact form
+
+The contact form runs in the Next.js web app. To enable delivery, verify a sender domain or address in Resend and set the server-side `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` environment variables on the web project. The recipient is fixed in the handler. Without these variables the form reports temporary unavailability. Automated tests mock delivery and send no email.
+
 ## Documentation
 
 - [Application architecture](https://github.com/TomKapon/Tom-Portfolio/blob/development/docs/architecture.md)

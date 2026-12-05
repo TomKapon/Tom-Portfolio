@@ -5,8 +5,6 @@ export const profile = {
   repository: "https://github.com/TomKapon/Tom-Portfolio",
 };
 
-export const publicLinks: { contact?: string; cv?: string } = {};
-
 export const experience = [
   {
     employer: "Independent · Switzerland",

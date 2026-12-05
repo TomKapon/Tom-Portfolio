@@ -459,6 +459,56 @@ main,
 .footer-content {
   padding-block: 1.15rem;
 }
+.contact-intro {
+  max-width: 36rem;
+  margin-block: 1.5rem 1rem;
+}
+.contact-intro p {
+  margin-top: 0.5rem;
+}
+.contact-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 48rem;
+  margin-bottom: 2rem;
+}
+.contact-form label {
+  display: grid;
+  gap: 0.35rem;
+}
+.contact-form label:has(textarea),
+.contact-form button,
+.contact-form [role="status"] {
+  grid-column: 1 / -1;
+}
+.contact-form input,
+.contact-form textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.7rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+}
+.contact-form textarea {
+  resize: vertical;
+}
+.contact-form button {
+  justify-self: start;
+}
+.contact-form [role="status"] {
+  min-height: 1.6rem;
+}
+.contact-honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -501,11 +551,6 @@ main,
 .dns-narrative h3 {
   font-size: clamp(1.2rem, 1.04rem + 0.65vw, 1.55rem);
   margin-bottom: 0.45rem;
-}
-.dns-scope {
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.9rem;
 }
 .project-list article .text-link + .text-link {
   margin-inline-start: 1rem;
@@ -784,14 +829,6 @@ main,
   stroke: #b2c8db;
   stroke-width: 1.2;
 }
-.diagram-connection[data-relation="conceptual"] .diagram-line {
-  stroke: #d2aa86;
-  stroke-dasharray: 7 5;
-}
-.diagram-connection[data-relation="historical"] .diagram-line {
-  stroke: #baa9d2;
-  stroke-dasharray: 2 5;
-}
 .diagram-connection[data-active] .diagram-line {
   stroke: #d7eeff;
   stroke-width: 2;
@@ -803,31 +840,6 @@ main,
   stroke-dasharray: 4 96;
 }
 
-.diagram-legend {
-  display: flex;
-  gap: 0.35rem 0.85rem;
-  flex-wrap: wrap;
-  list-style: none;
-  padding: 0.55rem 0.8rem;
-  font: 500 0.7rem/1.4 var(--mono);
-  border-top: 1px solid #354554;
-}
-.diagram-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: #c5d1dd;
-}
-.diagram-legend li span {
-  width: 1.2rem;
-  border-top: 2px solid #a8bed2;
-}
-.diagram-legend li span[data-relation="conceptual"] {
-  border-top: 2px dashed #d2aa86;
-}
-.diagram-legend li span[data-relation="historical"] {
-  border-top: 2px dotted #baa9d2;
-}
 .diagram-transcript {
   border-top: 1px solid #354554;
   padding-inline: 0.8rem;
@@ -942,6 +954,9 @@ main,
   }
 }
 @media (max-width: 720px) {
+  .contact-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
   :root {
     --gutter: clamp(16px, 5vw, 30px);
   }
@@ -1029,12 +1044,4 @@ main,
 .evidence-links {
   margin-top: 0.45rem;
   padding-inline-start: 1.2rem;
-}
-.uncertainty-list {
-  margin: 0 1rem 1rem;
-  padding-inline-start: 1.1rem;
-  color: #c3d1dc;
-}
-.uncertainty-list li + li {
-  margin-top: 0.45rem;
 }

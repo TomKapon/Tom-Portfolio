@@ -11,8 +11,8 @@ allowBuilds:
 minimumReleaseAgeExclude:
   # First patched tar release. Remove after 2026-12-05 06:02 UTC.
   - tar@8.0.2
-  # First release addressing both Windows cross-spawn advisories. Remove after 2026-12-05 18:49 UTC.
-  - cross-spawn@7.1.0
+  # Patched release for the advisory. Remove after 2026-12-05 23:10 UTC.
+  - cross-spawn@7.1.1
 
 # Patched versions required by advisory checks, including Vercel CLI transitives.
 overrides:
@@ -25,7 +25,7 @@ overrides:
   "path-to-regexp@>=4 <6.3.0": "6.3.0"
   "path-to-regexp@>=8 <8.4.0": "8.4.2"
   "minimatch@>=7 <11.0.8": "11.0.9"
-  "cross-spawn@>=7 <7.1.0": "7.1.0"
+  "cross-spawn@>=7 <7.1.1": "7.1.1"
   "undici@<6.29.1": "6.29.1"
   "js-yaml@>=4 <4.3.2": "4.3.2"
   "tar@<8.0.2": "8.0.2"
