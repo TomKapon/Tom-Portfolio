@@ -10,7 +10,7 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Tom Kapon" }),
   ).toBeVisible();
-  const action = page.getByRole("link", { name: "Explore my work" });
+  const action = page.getByRole("link", { name: "View my work" });
   await expect(action).toHaveAttribute("href", "#work");
   const portrait = page.locator(".portrait-image");
   await expect(portrait).toHaveAttribute("alt", "Tom Kapon");
@@ -23,24 +23,38 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { name: "Selected work" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Read the DNS account" }).click();
+  await page
+    .getByRole("link", { name: "Read the troubleshooting steps" })
+    .click();
   await expect(page).toHaveURL(
     /infrastructure-security-homelab#dns-troubleshooting$/,
   );
-  await expect(page.locator("#dns-troubleshooting")).toContainText(
-    "After the correction",
-  );
+  const dns = page.locator("#dns-troubleshooting");
+  await expect(
+    dns.getByRole("heading", { name: "Fixing DNS timeouts on a lab server" }),
+  ).toBeInViewport();
+  await expect(
+    dns.getByRole("heading", { name: "How I verified the result" }),
+  ).toBeVisible();
+  await expect(dns.locator("code")).toHaveText(["dig", "dig +tcp", "NOERROR"]);
   await expect(
     page.getByRole("heading", {
       level: 1,
       name: "Infrastructure & Security Homelab",
     }),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "About" })
-    .click();
-  await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
+  for (const [label, route] of [
+    ["Explore the lab", "/projects/infrastructure-security-homelab"],
+    ["See the pipeline and results", "/projects/portfolio-ci-cd-testing"],
+    ["See my experience timeline", "/about#experience-title"],
+  ] as const) {
+    await page.goto("/");
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(route);
+  }
+  await expect(
+    page.getByRole("heading", { name: "Experience" }),
+  ).toBeInViewport();
   const primary = page.getByRole("navigation", { name: "Primary" });
   await expect(primary.getByRole("link", { name: "Homelab" })).toHaveAttribute(
     "href",
@@ -182,6 +196,11 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+  const preview = page.getByText("Show an example network route", {
+    exact: true,
+  });
+  await preview.focus();
+  await page.keyboard.press("Enter");
   await expect(page.locator(".diagram-trace")).toHaveCount(0);
   await expect(
     page
@@ -192,29 +211,42 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
 });
 
-test("keeps the mobile introduction and primary action before the portrait", async ({
+test("puts the complete introduction and actions in the initial viewport", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.evaluate(() => document.fonts.ready);
   const hero = page.getByRole("region", { name: "Tom Kapon" });
-  for (const part of [
-    hero.getByRole("heading", { name: "Tom Kapon" }),
-    hero.locator(".hero-headline"),
-    hero.locator(".hero-description"),
-    hero.getByRole("link", { name: "Explore my work" }),
+  const actions = hero.locator(".hero-actions");
+  const portrait = hero.getByRole("img", { name: "Tom Kapon" });
+
+  for (const { width, height } of [
+    { width: 1366, height: 768 },
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
   ]) {
-    await expect(part).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width, height });
+    for (const part of [
+      hero.getByRole("heading", { name: "Tom Kapon" }),
+      hero.locator(".hero-headline"),
+      hero.locator(".hero-description"),
+      hero.locator(".hero-opportunity"),
+      hero.locator(".hero-location"),
+      actions,
+    ]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    for (const action of await actions.getByRole("link").all()) {
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    if (width < 720) {
+      const box = (await actions.boundingBox())!;
+      expect((await portrait.boundingBox())!.y).toBeGreaterThan(
+        box.y + box.height,
+      );
+    }
   }
-  const action = await hero
-    .getByRole("link", { name: "Explore my work" })
-    .boundingBox();
-  const portrait = await hero
-    .getByRole("img", { name: "Tom Kapon" })
-    .boundingBox();
-  expect(action!.height).toBeGreaterThanOrEqual(44);
-  expect(portrait!.y).toBeGreaterThan(action!.y + action!.height);
+
   for (const width of [320, 768, 805, 860, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     expect(
@@ -225,9 +257,7 @@ test("keeps the mobile introduction and primary action before the portrait", asy
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
-  await expect(
-    hero.getByRole("link", { name: "Explore my work" }),
-  ).toBeVisible();
+  await expect(hero.getByRole("link", { name: "View my work" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

@@ -82,7 +82,9 @@ summary {
 }
 main,
 #contact,
-#work {
+#work,
+#dns-troubleshooting,
+#experience-title {
   scroll-margin-top: 1.5rem;
 }
 .shell {
@@ -120,6 +122,12 @@ main,
 }
 .button--primary:hover {
   background: #bfd4e7;
+}
+.button--secondary {
+  border-color: var(--accent);
+}
+.button--secondary:hover {
+  background: var(--elevated);
 }
 .text-link {
   width: fit-content;
@@ -209,7 +217,7 @@ main,
   padding-block: clamp(2.15rem, 6vw, 5.75rem) clamp(1.4rem, 4vw, 3.75rem);
 }
 .hero h1 {
-  font-size: clamp(3.5rem, 2.35rem + 5.7vw, 7rem);
+  font-size: clamp(3.5rem, 2.35rem + 4.7vw, 6.25rem);
   line-height: 0.98;
   letter-spacing: -0.075em;
 }
@@ -218,18 +226,32 @@ main,
   letter-spacing: -0.045em;
   color: var(--text);
   margin-top: 1.15rem;
-  max-width: 21ch;
+  max-width: 24ch;
   overflow-wrap: anywhere;
-}
-.hero-headline span {
-  color: var(--accent);
 }
 .hero-description {
   max-width: 57ch;
   margin-top: 1.05rem;
 }
+.hero-description strong {
+  color: var(--text);
+  font-weight: 650;
+}
+.hero-opportunity {
+  color: var(--accent);
+  font-weight: 600;
+  margin-top: 1rem;
+}
+.hero-location {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
 .hero-actions {
-  margin-top: 1.45rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin-top: 1.25rem;
 }
 .hero-portrait {
   width: min(100%, 580px);
@@ -260,8 +282,7 @@ main,
 }
 .section-intro > p,
 .section-split p,
-.selected-project p:not(.eyebrow),
-.investigation p:not(.eyebrow),
+.selected-project p,
 .learning-project p:not(.eyebrow),
 .case-overview p,
 .project-list p:not(.eyebrow),
@@ -281,45 +302,50 @@ main,
   align-items: start;
   gap: 1rem clamp(1.5rem, 4vw, 4rem);
 }
-.selected-lead {
+.featured-stories {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(0.85rem, 2vw, 1.4rem);
 }
-.selected-project,
-.investigation {
+.selected-project {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   min-width: 0;
   padding: clamp(1.05rem, 2.35vw, 2rem);
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
 }
-.selected-project--lead {
-  border-top: 2px solid var(--accent);
+.selected-project:first-child {
+  border-top-color: var(--accent);
   background: linear-gradient(145deg, #202a33, var(--surface) 70%);
 }
-.investigation {
-  background: var(--background);
+.selected-project h3 {
+  text-wrap: pretty;
 }
-.selected-project h3,
-.investigation h3,
-.learning-project h3 {
-  margin-block: 0.4rem 0.55rem;
+.selected-project .text-link {
+  margin-top: auto;
 }
-.investigation h3,
-.learning-project h3 {
-  font-size: 1.35rem;
-}
-.selected-project .text-link,
-.investigation .text-link,
 .section-split .text-link {
   margin-top: 0.4rem;
 }
-.delivery-project {
-  margin-top: clamp(0.85rem, 2vw, 1.4rem);
+.homelab-preview {
+  max-width: 51rem;
+  margin-top: 1.25rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
 }
-.delivery-project .section-split {
-  margin-bottom: 0.85rem;
+.homelab-preview > summary {
+  min-height: 44px;
+  padding-block: 0.7rem;
+  color: var(--accent);
+  font-weight: 600;
+}
+.homelab-preview[open] {
+  padding-bottom: 1rem;
 }
 .learning-project {
   display: flex;
@@ -431,15 +457,7 @@ main,
   border-top: 1px solid var(--border);
 }
 .footer-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.4rem;
   padding-block: 1.15rem;
-}
-.footer-content > p {
-  font-size: 0.94rem;
 }
 .footer-links {
   display: flex;
@@ -475,6 +493,22 @@ main,
 .project-list article h3,
 .case-overview h2 {
   margin-block: 0.48rem 0.75rem;
+}
+.dns-narrative {
+  display: grid;
+  gap: 1.35rem;
+}
+.dns-narrative h3 {
+  font-size: clamp(1.2rem, 1.04rem + 0.65vw, 1.55rem);
+  margin-bottom: 0.45rem;
+}
+.dns-scope {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+.project-list article .text-link + .text-link {
+  margin-inline-start: 1rem;
 }
 .project-list article h2 {
   font-size: clamp(1.45rem, 1.29rem + 0.7vw, 2rem);
@@ -902,6 +936,11 @@ main,
     border-inline-start: 1px solid var(--border);
   }
 }
+@media (max-width: 860px) {
+  .featured-stories {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 720px) {
   :root {
     --gutter: clamp(16px, 5vw, 30px);
@@ -911,7 +950,6 @@ main,
   }
   .hero-inner,
   .section-split,
-  .selected-lead,
   .project-list article,
   .case-overview,
   .study-list {
@@ -919,6 +957,7 @@ main,
   }
   .hero-inner {
     gap: 1.25rem;
+    padding-top: 1.75rem;
   }
   .hero h1 {
     font-size: clamp(2.75rem, 2rem + 3.8vw, 3.5rem);

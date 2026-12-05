@@ -1,5 +1,6 @@
 import { categoryLabels, projects } from "@portfolio/content";
 import { Tags, TextLink } from "../../components/editorial";
+import { dnsStory } from "../../content/portfolio-copy";
 import { pageMetadata } from "../../lib/seo";
 
 export const metadata = pageMetadata(
@@ -34,6 +35,9 @@ export default function ProjectsPage() {
                 <TextLink href={`/projects/${project.slug}`}>
                   Read {project.title}
                 </TextLink>
+                {project.category === "infrastructure" && (
+                  <TextLink href={dnsStory.href}>{dnsStory.link}</TextLink>
+                )}
               </div>
             </article>
           ))}

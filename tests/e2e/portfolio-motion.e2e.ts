@@ -78,23 +78,21 @@ async function finishStep(plot: Locator) {
     });
 }
 
-test("shows timed flow while stationary on each homepage diagram", async ({
+test("shows timed flow after opening the homepage preview", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  for (const title of [
-    "Homelab logical map",
-    "Portfolio delivery pipeline",
-    "How I use AI in the work",
-  ]) {
-    const viewer = page.locator(`[data-diagram="${title}"]`);
-    const plot = await revealPlot(viewer);
-    const initial = await progress(plot);
-    const scroll = await page.evaluate(() => window.scrollY);
-    await expect.poll(() => progress(plot)).toBeGreaterThan(initial + 100);
-    expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
-  }
+  const viewer = page.locator('[data-diagram="Homelab logical map"]');
+  await expect(viewer).toBeHidden();
+  await page
+    .getByText("Show an example network route", { exact: true })
+    .click();
+  const plot = await revealPlot(viewer);
+  const initial = await progress(plot);
+  const scroll = await page.evaluate(() => window.scrollY);
+  await expect.poll(() => progress(plot)).toBeGreaterThan(initial + 100);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 });
 
 test("plays timed flows in every lab view and the CI case study", async ({

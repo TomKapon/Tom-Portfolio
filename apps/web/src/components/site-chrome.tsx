@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { TextLink } from "./editorial";
-import { profile } from "../content/profile";
+import { profile, publicLinks } from "../content/profile";
 
 export function SiteHeader() {
   return (
@@ -37,10 +37,11 @@ export function SiteFooter() {
   return (
     <footer id="contact" className="site-footer">
       <div className="shell footer-content" id="source">
-        <p>
-          I document the systems I run and the checks that go into this site.
-        </p>
         <nav className="footer-links" aria-label="Footer">
+          {publicLinks.contact && (
+            <TextLink href={publicLinks.contact}>Contact me</TextLink>
+          )}
+          {publicLinks.cv && <TextLink href={publicLinks.cv}>CV</TextLink>}
           <TextLink href="/projects">Work</TextLink>
           <TextLink href={profile.repository}>Portfolio source</TextLink>
           <TextLink href={profile.github}>GitHub profile</TextLink>

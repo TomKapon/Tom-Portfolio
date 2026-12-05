@@ -61,8 +61,8 @@ export async function checkWeb(
     "Homepage GitHub profile link",
   );
   assert.match(home, /Homelab logical map/);
-  assert.match(home, /Tracing a DNS timeout/);
-  assert.match(home, /Explore my work/);
+  assert.match(home, /Fixing DNS timeouts on a lab server/);
+  assert.match(home, /View my work/);
 
   for (const [path, pattern] of [
     ["/about", /My background/],
