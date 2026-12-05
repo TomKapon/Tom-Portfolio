@@ -1,5 +1,59 @@
 import { expect, test } from "@playwright/test";
 
+test("contact links reach the form and errors preserve entered text", async ({
+  page,
+}) => {
+  await page.route("**/contact", async (route) => {
+    await route.fulfill({
+      status: 502,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Your message could not be sent." }),
+    });
+  });
+  await page.goto("/");
+  const hero = page.getByRole("region", { name: "Tom Kapon" });
+  await hero.getByRole("link", { name: "Contact me" }).click();
+  await expect(page).toHaveURL(/#contact$/);
+  const form = page.locator("footer form");
+  await expect(form).toHaveAttribute("method", "post");
+  await expect(form).toHaveAttribute("action", "/contact");
+  await form.getByRole("textbox", { name: "Name" }).fill("Ada Lovelace");
+  await form.getByRole("textbox", { name: "Email" }).fill("ada@example.org");
+  await form
+    .getByRole("textbox", { name: "Message" })
+    .fill("Please contact me about your work.");
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    "Your message could not be sent.",
+  );
+  await expect(form.getByRole("textbox", { name: "Message" })).toHaveValue(
+    "Please contact me about your work.",
+  );
+  await page.unroute("**/contact");
+  await page.route("**/contact", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ message: "Thanks. Your message was sent." }),
+    });
+  });
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toHaveText(
+    "Thanks. Your message was sent.",
+  );
+  await expect(form.getByRole("textbox", { name: "Message" })).toBeEmpty();
+  await expect(
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+      name: "Contact",
+    }),
+  ).toHaveAttribute("href", "/#contact");
+  await expect(
+    page.getByRole("navigation", { name: "Footer" }).getByRole("link", {
+      name: "Contact me",
+    }),
+  ).toHaveAttribute("href", "/#contact");
+});
+
 test("renders the portfolio and navigates to verified work and background", async ({
   page,
 }) => {
@@ -10,37 +64,63 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { level: 1, name: "Tom Kapon" }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Explore my work" }),
-  ).toBeVisible();
+  const action = page.getByRole("link", { name: "View my work" });
+  await expect(action).toHaveAttribute("href", "#work");
   const portrait = page.locator(".portrait-image");
+  await expect(portrait).toHaveAttribute("alt", "Tom Kapon");
   await expect(portrait).toHaveJSProperty("complete", true);
   expect(
     await portrait.evaluate((image: HTMLImageElement) => image.naturalWidth),
   ).toBeGreaterThan(0);
-  await page.getByRole("link", { name: "Explore my work" }).click();
+  await action.click();
   await expect(page).toHaveURL(/#work$/);
+  await expect(
+    page.getByRole("heading", { name: "Selected work" }),
+  ).toBeVisible();
   await page
-    .getByRole("link", { name: "Explore the homelab case study" })
+    .getByRole("link", { name: "Read the troubleshooting steps" })
     .click();
+  await expect(page).toHaveURL(
+    /infrastructure-security-homelab#dns-troubleshooting$/,
+  );
+  const dns = page.locator("#dns-troubleshooting");
+  await expect(
+    dns.getByRole("heading", { name: "Fixing DNS timeouts on a lab server" }),
+  ).toBeInViewport();
+  await expect(
+    dns.getByRole("heading", { name: "How I verified the result" }),
+  ).toBeVisible();
+  await expect(dns.locator("code")).toHaveText(["dig", "dig +tcp", "NOERROR"]);
   await expect(
     page.getByRole("heading", {
       level: 1,
       name: "Infrastructure & Security Homelab",
     }),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "About" })
-    .click();
-  await expect(page.getByRole("heading", { name: "Experience" })).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Primary" })
-    .getByRole("link", { name: "Contact" })
-    .click();
+  for (const [label, route] of [
+    ["Explore the lab", "/projects/infrastructure-security-homelab"],
+    ["See the pipeline and results", "/projects/portfolio-ci-cd-testing"],
+    ["See my experience timeline", "/about#experience-title"],
+  ] as const) {
+    await page.goto("/");
+    await page.getByRole("link", { name: label, exact: true }).click();
+    await expect(page).toHaveURL(route);
+  }
   await expect(
-    page.locator("footer").getByRole("link", { name: "GitHub" }),
-  ).toHaveAttribute("href", "https://github.com/TomKapon");
+    page.getByRole("heading", { name: "Experience" }),
+  ).toBeInViewport();
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  await expect(primary.getByRole("link", { name: "Homelab" })).toHaveAttribute(
+    "href",
+    "/projects/infrastructure-security-homelab",
+  );
+  await expect(primary.getByRole("link", { name: "GitHub" })).toHaveAttribute(
+    "href",
+    "https://github.com/TomKapon",
+  );
+  await expect(
+    page.locator("footer").getByRole("link", { name: "Portfolio source" }),
+  ).toHaveAttribute("href", "https://github.com/TomKapon/Tom-Portfolio");
   expect(pageErrors).toEqual([]);
 });
 
@@ -48,43 +128,109 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
   page,
 }) => {
   await page.goto("/projects/infrastructure-security-homelab");
-  const topology = page.getByRole("region", {
-    name: "Scrollable topology",
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
     exact: true,
   });
   const node = topology.getByRole("button", {
-    name: "OPNsense Virtual firewall",
-    exact: true,
+    name: /^OPNsense VM 104/,
   });
   await node.focus();
   await page.keyboard.press("Enter");
   await expect(node).toHaveAttribute("aria-pressed", "true");
   await expect(
     page
-      .getByText("Routes production, DMZ and staging.", { exact: false })
+      .getByText("All four interfaces belong to this VM.", { exact: false })
       .filter({ visible: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Reset" }).click();
   await expect(node).toHaveAttribute("aria-pressed", "false");
-  const expand = page.getByRole("button", { name: "Expand", exact: true });
+  const expand = page
+    .locator("#topology")
+    .getByRole("button", { name: "Expand diagram", exact: true });
   await expand.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByRole("heading", { name: "Verified logical topology" }),
+    dialog.getByRole("heading", { name: "Proxmox topology" }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(expand).toBeFocused();
   await page
+    .locator("#topology")
     .getByText("Read diagram description", { exact: true })
-    .first()
     .click();
+  await expect(page.locator("#topology .diagram-relationships")).toContainText(
+    "Plex.",
+  );
+});
+
+test("keeps guest selection exclusive across summaries, the selector and inventory links", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab#inventory-vm-100");
+  const finder = page.getByLabel("Find a machine and its services");
+  const cards = page.locator("#services .inventory-grid > .inventory-card");
+  const openCards = page.locator(
+    "#services .inventory-grid > .inventory-card[open]",
+  );
+  async function expectMachine(machine: string) {
+    await expect(openCards).toHaveCount(machine ? 1 : 0);
+    if (machine)
+      await expect(page.locator(`#inventory-${machine}`)).toHaveAttribute(
+        "open",
+        "",
+      );
+    await expect(finder).toHaveValue(machine);
+  }
+
+  await expect(cards).toHaveCount(9);
+  await expectMachine("vm-100");
+  const equipment = page.locator(".physical-inventory .inventory-card");
+  await equipment.locator("summary").click();
+  await expect(equipment).toHaveAttribute("open", "");
+
+  await finder.selectOption("vm-101");
+  await expectMachine("vm-101");
+  await expect(page.locator("#inventory-vm-101 summary")).toBeFocused();
+  const summary = page.locator("#inventory-vm-102 summary");
+  await summary.click();
+  await expectMachine("vm-102");
+  await summary.click();
+  await expectMachine("");
+  await summary.press("Space");
+  await expectMachine("vm-102");
+  await finder.selectOption({ label: "Close selected guest" });
+  await expectMachine("");
+
+  await page.evaluate(() => {
+    window.location.hash = "#inventory-vm-103";
+  });
+  await expectMachine("vm-103");
+  await page
+    .locator("#inventory-vm-103")
+    .getByRole("link", { name: "Locate in Proxmox topology" })
+    .click();
+  const topology = page.locator("#topology");
+  await expect(topology.getByLabel("Find a component")).toHaveValue("rhel");
   await expect(
-    page.getByText("The Plex LXC is attached to the home LAN bridge.", {
-      exact: true,
-    }),
-  ).toBeVisible();
+    topology.locator('.diagram-scroll [data-node-id="rhel"]:visible'),
+  ).toBeFocused();
+  const servicesLink = topology.getByRole("link", {
+    name: "View machine services",
+  });
+  await servicesLink.click();
+  await expectMachine("vm-103");
+
+  await finder.selectOption("vm-100");
+  await expectMachine("vm-100");
+  await expect(page).toHaveURL(/#inventory-vm-103$/);
+  await servicesLink.click();
+  await expectMachine("vm-103");
+  await expect(equipment).toHaveAttribute("open", "");
+  await expect(page.getByText("Household client inventory")).toHaveCount(0);
 });
 
 test("fits mobile, offers touch-sized navigation and honors reduced motion", async ({
@@ -104,20 +250,145 @@ test("fits mobile, offers touch-sized navigation and honors reduced motion", asy
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
-  const animations = await page
-    .locator(".diagram-trace")
-    .evaluateAll((paths) =>
-      paths.map((path) => getComputedStyle(path).animationName),
-    );
-  expect(new Set(animations)).toEqual(new Set(["none"]));
+  const preview = page.getByText("Show an example network route", {
+    exact: true,
+  });
+  await preview.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".diagram-trace")).toHaveCount(0);
+  await expect(
+    page
+      .locator('[data-diagram="Homelab logical map"]')
+      .getByText("Read all steps"),
+  ).toBeVisible();
   await primary.getByRole("link", { name: "Work" }).click();
   await expect(page.getByRole("heading", { name: "Projects." })).toBeVisible();
+});
+
+test("puts the complete introduction and actions in the initial viewport", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const hero = page.getByRole("region", { name: "Tom Kapon" });
+  const actions = hero.locator(".hero-actions");
+  const portrait = hero.getByRole("img", { name: "Tom Kapon" });
+
+  for (const { width, height } of [
+    { width: 1366, height: 768 },
+    { width: 390, height: 844 },
+    { width: 375, height: 667 },
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const part of [
+      hero.getByRole("heading", { name: "Tom Kapon" }),
+      hero.locator(".hero-headline"),
+      hero.locator(".hero-description"),
+      hero.locator(".hero-opportunity"),
+      hero.locator(".hero-location"),
+      actions,
+    ]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    for (const action of await actions.getByRole("link").all()) {
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
+    }
+    if (width < 720) {
+      const box = (await actions.boundingBox())!;
+      expect((await portrait.boundingBox())!.y).toBeGreaterThan(
+        box.y + box.height,
+      );
+    }
+  }
+
+  for (const width of [320, 768, 805, 860, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await expect(hero.getByRole("link", { name: "View my work" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});
+
+test("keeps the homelab diagrams readable and selectable on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects/infrastructure-security-homelab");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+  const plots = page.locator(".diagram-scroll .diagram-svg:visible");
+  expect(await plots.count()).toBe(5);
+  const sizing = await plots.evaluateAll((elements) =>
+    elements.map((element) => {
+      const svg = element as SVGSVGElement;
+      const box = svg.getBoundingClientRect();
+      const label = svg.querySelector(".diagram-label");
+      return {
+        left: box.left,
+        right: box.right,
+        labelSize:
+          (Number.parseFloat(getComputedStyle(label!).fontSize) * box.width) /
+          svg.viewBox.baseVal.width,
+      };
+    }),
+  );
+  for (const plot of sizing) {
+    expect(plot.left).toBeGreaterThanOrEqual(0);
+    expect(plot.right).toBeLessThanOrEqual(390);
+    expect(plot.labelSize).toBeGreaterThanOrEqual(13.5);
+  }
+
+  const topology = page.locator("#topology").getByRole("region", {
+    name: "Scrollable Proxmox topology",
+    exact: true,
+  });
+  const production = topology.getByRole("button", {
+    name: /^vmbr1 /,
+  });
+  await production.click();
+  await expect(production).toHaveAttribute("aria-pressed", "true");
+  const unrelated = topology.getByRole("button", { name: /^RHEL staging/i });
+  await expect(unrelated).toHaveAttribute("data-dimmed", "true");
+  await expect(unrelated).toHaveCSS("opacity", "1");
+  await expect(unrelated.locator(".diagram-label")).toHaveCSS(
+    "fill",
+    "rgb(241, 244, 246)",
+  );
+  await unrelated.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(unrelated).toBeFocused();
+  await expect(unrelated.locator("rect").first()).toHaveCSS(
+    "stroke",
+    "rgb(255, 241, 218)",
+  );
+
+  await expect(
+    topology.locator(".diagram-edge-label:visible").first(),
+  ).toBeVisible();
+  await page
+    .locator("#topology")
+    .getByRole("button", { name: "Reset", exact: true })
+    .click();
+  await expect(production).toHaveAttribute("aria-pressed", "false");
 });
 
 test("keeps historical URLs usable and all internal content links reachable", async ({
   page,
   request,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const publicOrigin = "https://kapon-myportfolio.com";
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");
@@ -129,6 +400,67 @@ test("keeps historical URLs usable and all internal content links reachable", as
     "/projects/portfolio-ci-cd-testing",
   ]) {
     await page.goto(path);
+    const canonical = path === "/" ? publicOrigin : publicOrigin + path;
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      canonical,
+    );
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
+      "content",
+      canonical,
+    );
+    const person = await page
+      .locator('script[type="application/ld+json"]')
+      .textContent();
+    expect(JSON.parse(person ?? "{}")).toMatchObject({
+      url: publicOrigin + "/",
+    });
+    if (path === "/projects/portfolio-ci-cd-testing") {
+      const map = page.getByRole("region", {
+        name: "Domain and hosting",
+        exact: true,
+      });
+      await expect(map.locator(".domain-attachment-note")).toContainText(
+        "Custom domain connected",
+      );
+      await map.getByText("View DNS configuration", { exact: true }).click();
+      await expect(map.locator(".domain-records")).toContainText(
+        "coco.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "martin.ns.cloudflare.com",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "216.198.79.1",
+      );
+      await expect(map.locator(".domain-records")).toContainText(
+        "Proxied · Auto TTL",
+      );
+      await page.evaluate(() => document.fonts.ready);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBe(width);
+        const diagram = map.locator(".diagram-scroll .diagram-svg:visible");
+        await expect(diagram.locator("[data-node-id]")).toHaveCount(5);
+        await expect(map.locator(".domain-attachment-note")).toBeVisible();
+        if (test.info().project.name === "chromium" && width !== 320) {
+          const screenshot = test.info().outputPath(`domain-map-${width}.png`);
+          await map.screenshot({ path: screenshot, animations: "disabled" });
+          await test.info().attach(`Domain map at ${width}px`, {
+            path: screenshot,
+            contentType: "image/png",
+          });
+        }
+      }
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = "200%";
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(320);
+    }
     const routes = await page
       .locator('a[href^="/"]')
       .evaluateAll((links) =>
@@ -143,6 +475,14 @@ test("keeps historical URLs usable and all internal content links reachable", as
     for (const route of routes)
       expect((await request.get(route)).ok(), route).toBe(true);
   }
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain(
+    `<loc>${publicOrigin}/projects/portfolio-ci-cd-testing</loc>`,
+  );
+  const robots = await request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain(`Sitemap: ${publicOrigin}/sitemap.xml`);
   const response = await page.goto("/projects/missing");
   expect(response?.status()).toBe(404);
   await expect(

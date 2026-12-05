@@ -1,42 +1,9 @@
 export const profile = {
   name: "Tom Kapon",
-  origin: "https://tom-portfolio-tau.vercel.app",
+  origin: "https://kapon-myportfolio.com",
   github: "https://github.com/TomKapon",
-  introduction:
-    "I spent about a decade developing software, then worked in IT support in Switzerland. Today I build and run my own Linux infrastructure as I develop my skills in networking, cybersecurity and AI-assisted engineering.",
-  about: [
-    "My background is in C# and .NET development. I built and maintained applications with React and Angular and worked with REST APIs, SQL and Git. In Switzerland, I moved into IT support, where I worked on Windows, Microsoft 365, Active Directory, VPNs and network troubleshooting.",
-    "Running my own infrastructure gives me a place to follow a problem from the application down to the network. I work with Linux, virtualization, routing, service publishing and monitoring. I’m developing a specialization in infrastructure security and DevSecOps, with longer-term interests in offensive security, vulnerability research and reverse engineering.",
-    "I’m working through the Junior Cybersecurity Analyst path on Hack The Box Academy. It’s part of my current training alongside the practical work I do in the lab.",
-  ],
+  repository: "https://github.com/TomKapon/Tom-Portfolio",
 };
-
-export const professionalPath = [
-  {
-    period: "2012–2022",
-    title: "Software development",
-    description:
-      "Built and maintained C#/.NET applications with React and Angular.",
-  },
-  {
-    period: "2022–2026",
-    title: "IT support",
-    description:
-      "Supported Windows systems and investigated software, connectivity and network incidents in Switzerland.",
-  },
-  {
-    period: "Hands-on practice",
-    title: "Infrastructure engineering",
-    description:
-      "Run a Proxmox homelab to practise Linux administration, routing, monitoring and service publishing.",
-  },
-  {
-    period: "In progress",
-    title: "Cybersecurity training",
-    description:
-      "Working through the Junior Cybersecurity Analyst path on Hack The Box Academy.",
-  },
-] as const;
 
 export const experience = [
   {
@@ -77,11 +44,4 @@ export const experience = [
     period: "Jul 2012 – Dec 2016",
     description: "Developed software with C#/.NET and Angular.",
   },
-] as const;
-
-export const aiApplications = [
-  "Software development and refactoring",
-  "Infrastructure analysis and troubleshooting",
-  "Technical research and documentation",
-  "Automated verification",
 ] as const;

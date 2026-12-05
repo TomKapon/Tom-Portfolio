@@ -1,127 +1,74 @@
 import { getImageProps } from "next/image";
-import Link from "next/link";
-import { Code2, Cpu, Shield, Workflow } from "lucide-react";
-import { projects } from "@portfolio/content";
-import { Metrics, PrimaryLink, TextLink } from "../components/editorial";
-import { aiApplications, professionalPath, profile } from "../content/profile";
+import { findProject } from "@portfolio/content";
+import { PrimaryLink, SecondaryLink, TextLink } from "../components/editorial";
+import { releaseEvidence } from "../content/case-studies";
+import { profile } from "../content/profile";
+import {
+  aiCopy,
+  backgroundCopy,
+  featuredStories,
+  hero,
+  homelabPath,
+  studyStatus,
+} from "../content/portfolio-copy";
 import { DiagramFigure } from "../features/diagrams/diagram-figure";
 import {
-  auditedOn,
   overview,
   overviewNarrow,
   overviewWide,
 } from "../features/diagrams/infrastructure";
-import { method, methodNarrow, methodWide } from "../features/diagrams/method";
-import {
-  pipeline,
-  pipelineNarrow,
-  pipelineWide,
-} from "../features/diagrams/pipeline";
-
-const [homelab, delivery] = projects;
-const mobileHeroOrbit = "/editorial/hero-orbit-mobile.svg";
-const interests = [
-  [Code2, "Software engineering"],
-  [Cpu, "Infrastructure engineering"],
-  [Shield, "Cybersecurity"],
-  [Workflow, "AI-assisted engineering"],
-] as const;
+const incidentLab = findProject("platform-incident-lab")!;
 
 function Hero() {
   const { props: portrait } = getImageProps({
     src: "/editorial/portrait.png",
-    alt: "",
+    alt: "Tom Kapon",
     width: 954,
     height: 954,
-    sizes: "(max-width: 700px) 100vw, (max-width: 1130px) 58vw, 670px",
+    sizes:
+      "(max-width: 488px) 90vw, (max-width: 720px) 440px, (max-width: 1200px) 42vw, 580px",
     loading: "eager",
     className: "portrait-image",
   });
+
   return (
-    <>
-      <link
-        rel="preload"
-        as="image"
-        href={mobileHeroOrbit}
-        media="(max-width: 700px)"
-        fetchPriority="high"
-      />
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-art" aria-hidden="true">
-          <picture className="hero-orbit">
-            <source
-              media="(max-width: 700px)"
-              srcSet={mobileHeroOrbit}
-              width="390"
-              height="657"
-            />
-            <source
-              media="(max-width: 1130px)"
-              srcSet="/editorial/hero-orbit-tablet.svg"
-              width="1024"
-              height="565"
-            />
-            <img
-              src="/editorial/hero-orbit-desktop.svg"
-              alt=""
-              width="1440"
-              height="650"
-              fetchPriority="high"
-            />
-          </picture>
-          <div className="hero-portrait">
-            {/* getImageProps supplies the responsive Next optimizer srcset without style attributes. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={portrait.src}
-              srcSet={portrait.srcSet}
-              sizes={portrait.sizes}
-              fetchPriority="low"
-              decoding="async"
-              width={954}
-              height={954}
-              className="portrait-image"
-              alt=""
-            />
-          </div>
-          <div className="hero-guides" />
-        </div>
-        <div className="shell hero-inner">
-          <div className="hero-copy">
-            <p className="eyebrow hero-eyebrow">
-              Personal technology portfolio
-            </p>
-            <h1 id="hero-title">{profile.name}</h1>
-            <div className="hero-intro">
-              <p className="hero-headline">
-                Building systems.
-                <br />
-                <span>Exploring their limits.</span>
-              </p>
-              <p className="hero-description">
-                I come from software development and IT support. Today I build
-                Linux infrastructure and develop my skills in networking,
-                cybersecurity and AI-assisted engineering.
-              </p>
-              <div className="hero-actions">
-                <PrimaryLink href="#work">Explore my work</PrimaryLink>
-                <Link className="button button--quiet" href="#contact">
-                  Get in touch
-                </Link>
-              </div>
-            </div>
+    <section className="hero" aria-labelledby="hero-title">
+      <div className="shell hero-inner">
+        <div className="hero-copy">
+          <h1 id="hero-title">{profile.name}</h1>
+          <p className="hero-headline">{hero.headline}</p>
+          <p className="hero-description">
+            My background is in <strong>{hero.background}</strong>.{" "}
+            {hero.currentWork} I’m developing my skills in{" "}
+            <strong>{hero.direction}</strong>.
+          </p>
+          <p className="hero-opportunity">{hero.opportunities}</p>
+          <p className="hero-location">
+            {hero.location} · {hero.languages}
+          </p>
+          <div className="hero-actions">
+            <PrimaryLink href="#work">View my work</PrimaryLink>
+            <SecondaryLink href="#contact">Contact me</SecondaryLink>
           </div>
         </div>
-      </section>
-      <ul className="shell disciplines" aria-label="Technical focus">
-        {interests.map(([Icon, label]) => (
-          <li key={label}>
-            <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
-            {label}
-          </li>
-        ))}
-      </ul>
-    </>
+        <div className="hero-portrait">
+          {/* Responsive optimizer sources without style attributes under the strict CSP. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={portrait.src}
+            srcSet={portrait.srcSet}
+            sizes={portrait.sizes}
+            width={portrait.width}
+            height={portrait.height}
+            alt={portrait.alt}
+            decoding={portrait.decoding}
+            loading={portrait.loading}
+            fetchPriority="high"
+            className={portrait.className}
+          />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -130,115 +77,102 @@ export default function Homepage() {
     <>
       <Hero />
       <section
-        className="shell work-section"
+        className="shell home-section"
         id="work"
         aria-labelledby="work-title"
       >
-        <p className="eyebrow">Selected work</p>
-        <h2 id="work-title">Engineering in practice.</h2>
-        <div className="homelab-feature">
-          <div className="overview-figure">
-            <DiagramFigure
-              diagram={overview}
-              layout={overviewWide}
-              mobile={overviewNarrow}
-              note="Infrastructure overview"
-            />
-          </div>
-          <div className="feature-copy">
-            <p className="eyebrow">Infrastructure</p>
-            <h3>{homelab.title}</h3>
-            <p>{homelab.summary}</p>
-            <p className="feature-stack">{homelab.technologies.join(" · ")}</p>
-            <TextLink href={`/projects/${homelab.slug}`}>
-              Explore the homelab case study
-            </TextLink>
-          </div>
+        <h2 id="work-title">Selected work</h2>
+        <div className="featured-stories">
+          {featuredStories.map(({ title, summary, href, link }) => (
+            <article className="selected-project" key={href}>
+              <h3>{title}</h3>
+              <p>{summary}</p>
+              <TextLink href={href}>{link}</TextLink>
+            </article>
+          ))}
         </div>
-        <Metrics />
-        <p className="audit-date">Inventory audited {auditedOn}</p>
       </section>
 
       <section
-        className="shell delivery-section"
-        aria-labelledby="delivery-title"
+        className="shell home-section"
+        aria-labelledby="background-title"
       >
         <div className="section-split">
+          <h2 id="background-title">Professional background</h2>
           <div>
-            <p className="eyebrow">Software quality</p>
-            <h2 id="delivery-title">{delivery.title}</h2>
-          </div>
-          <div>
-            <p>{delivery.summary}</p>
-            <TextLink href={`/projects/${delivery.slug}`}>
-              View implementation
+            {backgroundCopy.slice(0, 2).map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+            <TextLink href="/about#experience-title">
+              See my experience timeline
             </TextLink>
           </div>
         </div>
-        <DiagramFigure
-          diagram={pipeline}
-          layout={pipelineWide}
-          mobile={pipelineNarrow}
-          note="Illustrative workflow"
-        />
+      </section>
+
+      <section className="shell home-section" aria-labelledby="homelab-title">
+        <div className="section-split">
+          <h2 id="homelab-title">Inside my homelab</h2>
+          <div>
+            <p>
+              The full topology shows the bridges and guests, with machine
+              details and views for services, publishing and observability.
+            </p>
+            <TextLink href={`${homelabPath}#topology`}>
+              Explore the full topology
+            </TextLink>
+          </div>
+        </div>
+        <details className="homelab-preview">
+          <summary>Show an example network route</summary>
+          <DiagramFigure
+            diagram={overview}
+            layout={overviewWide}
+            mobile={overviewNarrow}
+          />
+        </details>
+      </section>
+
+      <section className="shell home-section" aria-labelledby="study-title">
+        <h2 id="study-title">What I’m learning</h2>
+        <dl className="study-list">
+          {studyStatus.map(({ area, description, goals }) => (
+            <div key={area}>
+              <dt>{area}</dt>
+              <dd>{description}</dd>
+              <dd>{goals}</dd>
+            </div>
+          ))}
+        </dl>
+        <section
+          className="learning-project"
+          aria-labelledby="earlier-work-title"
+        >
+          <div>
+            <h3 id="earlier-work-title">Earlier learning</h3>
+            <p>
+              {incidentLab.title}. {incidentLab.summary}
+            </p>
+          </div>
+          <TextLink href={`/projects/${incidentLab.slug}`}>
+            Read the project notes
+          </TextLink>
+        </section>
       </section>
 
       <section className="method-section" aria-labelledby="method-title">
-        <div className="shell method-inner">
-          <div className="method-intro">
-            <p className="eyebrow">Engineering practice</p>
-            <h2 id="method-title">AI-Assisted Engineering &amp; Automation</h2>
-            <p>
-              I set the objective, review the work and decide what ships. I used
-              AI to organize the homelab audit, compare portfolio architecture
-              options and draft tests, then checked the results against the
-              evidence.
-            </p>
-          </div>
-          <div>
-            <DiagramFigure
-              diagram={method}
-              layout={methodWide}
-              mobile={methodNarrow}
-              note="Review and iteration"
-            />
-            <ul className="application-list">
-              {aiApplications.map((application) => (
-                <li key={application}>{application}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section
-        className="background-section"
-        aria-labelledby="background-title"
-      >
-        <div className="shell background-inner">
-          <div>
-            <p className="eyebrow">Professional background</p>
-            <h2 id="background-title">
-              From software
-              <br /> to systems.
-            </h2>
-            <p>
-              My work in development and IT support informs how I run
-              infrastructure and study security.
-            </p>
-            <TextLink href="/about">More about my background</TextLink>
-          </div>
-          <ol className="timeline">
-            {professionalPath.map((entry) => (
-              <li key={entry.title}>
-                <p className="timeline-period">{entry.period}</p>
-                <div>
-                  <h3>{entry.title}</h3>
-                  <p>{entry.description}</p>
-                </div>
-              </li>
+        <div className="shell">
+          <div className="section-intro">
+            <h2 id="method-title">How I use AI in the work</h2>
+            {aiCopy.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
             ))}
-          </ol>
+            <TextLink
+              href={`${profile.repository}/blob/${releaseEvidence.revision}/tests/e2e/portfolio-motion.e2e.ts`}
+            >
+              See the motion tests
+            </TextLink>
+          </div>
         </div>
       </section>
     </>

@@ -2,13 +2,13 @@
 
 [Visit my portfolio](https://www.kapon-myportfolio.com)
 
-I'm Tom, based in Crissier, Switzerland. My background is in C#/.NET development, followed by IT support. I'm now building on that experience through Linux infrastructure, automation and security work in my homelab and this portfolio.
+I'm Tom Kapon, based in Crissier, Switzerland. My background is in C#/.NET development and IT support. I run a Proxmox homelab, work on Linux and automated security checks, and am developing my offensive security skills. I'm open to cybersecurity roles and technical collaborations.
 
 ## My homelab
 
-A DNS timeout in my lab led me to a firewall filtering problem. After correcting the filtering, I checked that name resolution worked over both UDP and TCP. It's one of the troubleshooting examples I share alongside the architecture.
+When DNS queries from my workstation timed out, I adjusted the firewall permissions for the test service. I then verified the expected DNS response over UDP and TCP.
 
-The lab runs on Proxmox, with eight virtual machines and a Plex LXC container. OPNsense separates the production, DMZ and staging networks. Ubuntu and RHEL guests host services including Traefik, Authentik, Grafana, Uptime Kuma and PostgreSQL, as well as environments for Linux and application testing.
+The lab runs on Proxmox, with eight virtual machines and a Plex LXC container. OPNsense has interfaces on separate bridges for production, DMZ and staging. Ubuntu and RHEL guests host services including Traefik, Authentik, Grafana, Uptime Kuma and PostgreSQL, as well as environments for Linux and application testing.
 
 The homelab section brings together the network diagrams, the roles of the machines and the choices behind the setup.
 
@@ -22,7 +22,12 @@ The pipeline case study explains those checks and how I use preview deployments 
 
 ## What I'm studying
 
-I'm working through Hack The Box Academy's Junior Cybersecurity Analyst path, with CJCA as my next certification goal and CPTS planned after that. My longer-term interest is offensive infrastructure security: understanding how systems can fail and how to test the protections around them.
+- **Cybersecurity analysis:** I'm studying Hack The Box Academy's Junior Cybersecurity Analyst path, covering offensive and defensive fundamentals. My certification goal is HTB CJCA.
+- **Penetration testing:** Practical penetration testing and reporting are part of my learning goals. After CJCA, I plan to work toward HTB CPTS.
+
+## Contact form
+
+The contact form runs in the Next.js web app. To enable delivery, verify a sender domain or address in Resend and set the server-side `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` environment variables on the web project. The recipient is fixed in the handler. Without these variables the form reports temporary unavailability. Automated tests mock delivery and send no email.
 
 ## Documentation
 

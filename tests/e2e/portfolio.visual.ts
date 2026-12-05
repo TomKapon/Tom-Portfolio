@@ -14,7 +14,7 @@ test("homelab diagrams and case-study composition", async ({ page }) => {
   await page.goto("/projects/infrastructure-security-homelab");
   await page.evaluate(() => document.fonts.ready);
   await expect(
-    page.getByRole("heading", { name: "Verified logical topology" }),
+    page.getByRole("heading", { name: "Proxmox topology", level: 2 }),
   ).toBeVisible();
   await expect(page).toHaveScreenshot("homelab.png", { fullPage: true });
 });

@@ -36,10 +36,13 @@ test("keeps the mobile expanded diagram accessible after selection", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/projects/infrastructure-security-homelab");
-  await page.getByRole("button", { name: "Expand", exact: true }).click();
+  await page
+    .locator("#topology")
+    .getByRole("button", { name: "Expand diagram", exact: true })
+    .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "OPNsense Virtual firewall", exact: true })
+    .getByRole("button", { name: /^OPNsense VM 104/ })
     .click();
   const result = await new AxeBuilder({ page })
     .withTags([

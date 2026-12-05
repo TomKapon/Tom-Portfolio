@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
+import { hero, siteTitle } from "../content/portfolio-copy";
 
-export const alt = "Tom Kapon — Personal Technology Portfolio";
+export const alt = siteTitle;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -27,7 +28,7 @@ export default function SocialImage() {
           color: "#b8cce0",
         }}
       >
-        PERSONAL TECHNOLOGY PORTFOLIO
+        CYBERSECURITY · SOFTWARE · INFRASTRUCTURE
       </div>
       <div
         style={{
@@ -40,7 +41,7 @@ export default function SocialImage() {
         Tom Kapon
       </div>
       <div style={{ display: "flex", fontSize: 37, marginTop: 14 }}>
-        Building systems. Exploring their limits.
+        {hero.headline}
       </div>
       <div
         style={{
@@ -59,7 +60,7 @@ export default function SocialImage() {
           color: "#aebdcb",
         }}
       >
-        Software engineering · Linux infrastructure · Cybersecurity
+        Proxmox homelab · DNS troubleshooting · Portfolio CI and security checks
       </div>
     </div>,
     size,
