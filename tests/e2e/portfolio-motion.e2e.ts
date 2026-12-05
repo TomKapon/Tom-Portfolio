@@ -309,9 +309,7 @@ for (const width of [390, 1024, 1440]) {
         card.locator(".inventory-services li").first(),
       ).toBeVisible();
     }
-    await expect(page.locator("#inventory-vm-101")).toContainText(
-      "Stopped at final check",
-    );
+    await expect(page.locator("#inventory-vm-101")).toContainText("vmbr1");
     await expect(
       page.locator("#inventory-vm-101 .inventory-services"),
     ).not.toContainText("Confirmed running");

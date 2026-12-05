@@ -15,6 +15,8 @@ test("contact links reach the form and errors preserve entered text", async ({
   await hero.getByRole("link", { name: "Contact me" }).click();
   await expect(page).toHaveURL(/#contact$/);
   const form = page.locator("footer form");
+  await expect(form).toHaveAttribute("method", "post");
+  await expect(form).toHaveAttribute("action", "/contact");
   await form.getByRole("textbox", { name: "Name" }).fill("Ada Lovelace");
   await form.getByRole("textbox", { name: "Email" }).fill("ada@example.org");
   await form

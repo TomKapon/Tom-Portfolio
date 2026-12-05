@@ -39,6 +39,7 @@ describe("contact delivery", () => {
     expect(
       (await POST(request(valid, undefined, "https://other.example"))).status,
     ).toBe(403);
+    expect((await POST(request(valid, undefined, ""))).status).toBe(403);
     expect((await POST(request({ ...valid, email: "invalid" }))).status).toBe(
       400,
     );

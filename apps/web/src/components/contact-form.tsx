@@ -35,7 +35,12 @@ export function ContactForm() {
   }
 
   return (
-    <form className="contact-form" onSubmit={submit}>
+    <form
+      className="contact-form"
+      method="post"
+      action="/contact"
+      onSubmit={submit}
+    >
       <label>
         Name
         <input
