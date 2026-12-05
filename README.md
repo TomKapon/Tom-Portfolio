@@ -24,20 +24,6 @@ The pipeline case study explains those checks and how I use preview deployments 
 
 I'm working through Hack The Box Academy's Junior Cybersecurity Analyst path, with CJCA as my next certification goal and CPTS planned after that. My longer-term interest is offensive infrastructure security: understanding how systems can fail and how to test the protections around them.
 
-## Run locally
-
-The application source is on [`development`](https://github.com/TomKapon/Tom-Portfolio/tree/development). Use the Node.js version in `.nvmrc` and the pnpm version declared in `package.json`.
-
-```bash
-git clone --branch development https://github.com/TomKapon/Tom-Portfolio.git
-cd Tom-Portfolio
-nvm use
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open the site at `http://localhost:3000`. The API runs at `http://localhost:4000`.
-
 ## Documentation
 
 - [Application architecture](https://github.com/TomKapon/Tom-Portfolio/blob/development/docs/architecture.md)
