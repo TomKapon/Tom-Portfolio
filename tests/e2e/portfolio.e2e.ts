@@ -382,7 +382,7 @@ test("keeps historical URLs usable and all internal content links reachable", as
   request,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const publicOrigin = "https://kapon-myportfolio.com";
+  const publicOrigin = "https://www.kapon-myportfolio.com";
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");

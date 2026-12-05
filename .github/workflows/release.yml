@@ -56,15 +56,43 @@ jobs:
               exit 1
             fi
           done
-      - name: Deploy API
+      - name: Stage API production deployment
+        id: api
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
-        run: pnpm exec vercel deploy --prod --yes --token "$VERCEL_TOKEN"
-      - name: Deploy web application
+        run: |
+          set -euo pipefail
+          url="$(pnpm exec vercel deploy --prod --skip-domain --yes --project "$VERCEL_PROJECT_ID" --json |
+            jq --exit-status --raw-output '(.deployment // .) | select(.target == "production" and .readyState == "READY") | .url')"
+          [[ "$url" =~ ^https://[-a-z0-9]+\.vercel\.app/?$ ]]
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+      - name: Stage web production deployment
+        id: web
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
-        run: pnpm exec vercel deploy --prod --yes --token "$VERCEL_TOKEN"
+        run: |
+          set -euo pipefail
+          url="$(pnpm exec vercel deploy --prod --skip-domain --yes --project "$VERCEL_PROJECT_ID" --json |
+            jq --exit-status --raw-output '(.deployment // .) | select(.target == "production" and .readyState == "READY") | .url')"
+          [[ "$url" =~ ^https://[-a-z0-9]+\.vercel\.app/?$ ]]
+          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
+      - name: Promote API
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+          API_URL: ${{ steps.api.outputs.url }}
+        run: pnpm exec vercel promote "$API_URL" --yes
+      - name: Verify public API health
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 2 https://tom-portfolio-api-preview.vercel.app/health | jq --exit-status '.status == "ok"' >/dev/null
+      - name: Promote web application
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+          WEB_URL: ${{ steps.web.outputs.url }}
+        run: pnpm exec vercel promote "$WEB_URL" --yes

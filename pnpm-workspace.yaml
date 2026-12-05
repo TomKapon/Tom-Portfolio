@@ -9,8 +9,6 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 minimumReleaseAgeExclude:
-  # First patched tar release. Remove after 2026-12-05 06:02 UTC.
-  - tar@8.0.2
   # Patch for GHSA-w3gc-668g-rf8f. Remove after 2026-12-05 23:10 UTC.
   - cross-spawn@7.1.1
 
