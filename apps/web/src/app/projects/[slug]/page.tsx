@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { categoryLabels, findProject } from "@portfolio/content";
 import { Metrics, Tags, TextLink } from "../../../components/editorial";
-import { dnsAnchor } from "../../../content/portfolio-copy";
 
 import { profile } from "../../../content/profile";
 import {
@@ -16,11 +15,7 @@ import {
   servicesNarrow,
   serviceView,
 } from "../../../features/diagrams/lab-views";
-import {
-  caseStudies,
-  dnsCaseStudy,
-  releaseEvidence,
-} from "../../../content/case-studies";
+import { caseStudies, releaseEvidence } from "../../../content/case-studies";
 import { DiagramFigure } from "../../../features/diagrams/diagram-figure";
 import { PortfolioDomainMap } from "../../../features/diagrams/portfolio-domain-map";
 import {
@@ -83,38 +78,6 @@ export default async function CaseStudyPage({ params }: Props) {
           </aside>
         )}
       </header>
-      {homelab && (
-        <section
-          className="case-overview"
-          id={dnsAnchor}
-          aria-labelledby="dns-title"
-        >
-          <div>
-            <h2 id="dns-title">{dnsCaseStudy.title}</h2>
-            <p className="audit-date">
-              Troubleshooting account · {dnsCaseStudy.accountDate}
-            </p>
-          </div>
-          <div className="dns-narrative">
-            {dnsCaseStudy.sections.map(({ title, paragraphs }) => (
-              <section key={title}>
-                <h3>{title}</h3>
-                {paragraphs.map((parts) => (
-                  <p key={parts[0]}>
-                    {parts.map((part) =>
-                      typeof part === "string" ? (
-                        part
-                      ) : (
-                        <code key={part.code}>{part.code}</code>
-                      ),
-                    )}
-                  </p>
-                ))}
-              </section>
-            ))}
-          </div>
-        </section>
-      )}
       <section className="case-overview">
         <div>
           <p className="eyebrow">Overview</p>
