@@ -1,6 +1,6 @@
 # Tom Kapon — Portfolio
 
-[Visit my portfolio](https://kapon-myportfolio.com)
+[Visit my portfolio](https://www.kapon-myportfolio.com)
 
 I'm Tom Kapon, based in Crissier, Switzerland. My background is in C#/.NET development and IT support. I run a Proxmox homelab, work on Linux and automated security checks, and am developing my offensive security skills. I'm open to cybersecurity roles and technical collaborations.
 
@@ -24,20 +24,6 @@ The pipeline case study explains those checks and how I use preview deployments 
 
 - **Cybersecurity analysis:** I'm studying Hack The Box Academy's Junior Cybersecurity Analyst path, covering offensive and defensive fundamentals. My certification goal is HTB CJCA.
 - **Penetration testing:** Practical penetration testing and reporting are part of my learning goals. After CJCA, I plan to work toward HTB CPTS.
-
-## Run locally
-
-The application source is on [`development`](https://github.com/TomKapon/Tom-Portfolio/tree/development). Use the Node.js version in `.nvmrc` and the pnpm version declared in `package.json`.
-
-```bash
-git clone --branch development https://github.com/TomKapon/Tom-Portfolio.git
-cd Tom-Portfolio
-nvm use
-pnpm install --frozen-lockfile
-pnpm dev
-```
-
-Open the site at `http://localhost:3000`. The API runs at `http://localhost:4000`.
 
 ## Documentation
 
