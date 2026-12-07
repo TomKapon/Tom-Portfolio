@@ -12,7 +12,83 @@ import {
 } from "./branch-policy.mjs";
 
 const repository = "TomKapon/Tom-Portfolio";
+const defaultBranch = "development";
 const allowedRoots = protectedBranches.map((name) => `refs/heads/${name}`);
+const isPullNumber = (number) => Number.isSafeInteger(number) && number > 0;
+const isBranch = (branch) =>
+  protectedBranches.includes(branch) || isTopic(branch);
+
+export function selectPullRequest(env, event, checkedOut) {
+  const repositoryId = Number(env.GITHUB_REPOSITORY_ID);
+  requirePolicy(
+    env.GITHUB_REPOSITORY === repository && isPullNumber(repositoryId),
+    "Unexpected workflow repository.",
+  );
+  requirePolicy(
+    allowedRoots.includes(env.GITHUB_REF) &&
+      env.GITHUB_WORKFLOW_REF ===
+        `${repository}/.github/workflows/branch-policy.yml@${env.GITHUB_REF}` &&
+      isSha(env.GITHUB_WORKFLOW_SHA) &&
+      checkedOut === env.GITHUB_WORKFLOW_SHA,
+    "Use the trusted workflow revision on a protected branch.",
+  );
+  requirePolicy(
+    event?.repository?.id === repositoryId,
+    "Unexpected event repository.",
+  );
+  if (env.GITHUB_EVENT_NAME === "pull_request_target") {
+    requirePolicy(
+      env.GITHUB_REF === `refs/heads/${defaultBranch}` &&
+        event.repository.default_branch === defaultBranch,
+      "Pull request policy must run from the repository's trusted default branch.",
+    );
+    const target = event.pull_request?.base?.ref;
+    requirePolicy(
+      protectedBranches.includes(target) && target === env.GITHUB_BASE_REF,
+      "Unexpected pull request destination.",
+    );
+    requirePolicy(isPullNumber(event.number), "Invalid pull request number.");
+    return { number: event.number, target };
+  }
+  requirePolicy(
+    ["push", "workflow_dispatch"].includes(env.GITHUB_EVENT_NAME),
+    "Unsupported policy event.",
+  );
+  return null;
+}
+
+export function ensureGitCommits(revisions, runGit = git) {
+  requirePolicy(revisions.every(isSha), "Invalid commit ID for Git ancestry.");
+  const missing = [...new Set(revisions)].filter((sha) => {
+    let type;
+    try {
+      type = runGit("cat-file", "-t", sha);
+    } catch {
+      return true;
+    }
+    requirePolicy(type === "commit", "Expected a Git commit object.");
+    return false;
+  });
+  if (missing.length === 0) return;
+  runGit(
+    "-c",
+    "credential.helper=",
+    "-c",
+    "http.followRedirects=false",
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--no-recurse-submodules",
+    "--",
+    `https://github.com/${repository}.git`,
+    ...missing,
+  );
+  for (const sha of missing)
+    requirePolicy(
+      runGit("cat-file", "-t", sha) === "commit",
+      "Expected a Git commit object after fetch.",
+    );
+}
 
 export function githubReader(token) {
   async function get(path) {
@@ -35,17 +111,11 @@ export function githubReader(token) {
   }
   return {
     pull(number) {
-      requirePolicy(
-        Number.isSafeInteger(number) && number > 0,
-        "Invalid pull request number.",
-      );
+      requirePolicy(isPullNumber(number), "Invalid pull request number.");
       return get(`/pulls/${number}`);
     },
     async tip(branch) {
-      requirePolicy(
-        protectedBranches.includes(branch) || isTopic(branch),
-        "Disallowed branch reference.",
-      );
+      requirePolicy(isBranch(branch), "Disallowed branch reference.");
       const result = await get(`/git/ref/heads/${branch}`);
       requirePolicy(
         result?.ref === `refs/heads/${branch}` &&
@@ -67,9 +137,15 @@ export function githubReader(token) {
           Array.isArray(pulls),
           "GitHub returned an invalid pull request list.",
         );
-        for (const pr of pulls)
-          if (protectedBranches.includes(pr?.base?.ref))
-            numbers.push(pr.number);
+        for (const pr of pulls) {
+          requirePolicy(
+            isPullNumber(pr?.number) &&
+              typeof pr.base?.ref === "string" &&
+              pr.base.ref.length > 0,
+            "GitHub returned invalid pull request metadata.",
+          );
+          if (protectedBranches.includes(pr.base.ref)) numbers.push(pr.number);
+        }
         if (pulls.length < 100) return numbers;
       }
       throw new Error("Open pull request inventory is incomplete.");
@@ -77,7 +153,13 @@ export function githubReader(token) {
   };
 }
 
-export async function verifyPull(reader, number, repositoryId, graph) {
+export async function verifyPull(
+  reader,
+  number,
+  repositoryId,
+  graph,
+  expectedTarget,
+) {
   async function snapshot() {
     const [pr, main, development] = await Promise.all([
       reader.pull(number),
@@ -85,7 +167,7 @@ export async function verifyPull(reader, number, repositoryId, graph) {
       reader.tip("development"),
     ]);
     requirePolicy(
-      pr?.number === number && pr.state === "open" && !pr.merged,
+      pr?.number === number && pr.state === "open" && pr.merged === false,
       "The pull request is not open.",
     );
     requirePolicy(
@@ -96,6 +178,11 @@ export async function verifyPull(reader, number, repositoryId, graph) {
       protectedBranches.includes(pr.base.ref),
       "Destination must be main or development.",
     );
+    requirePolicy(
+      expectedTarget === undefined || pr.base.ref === expectedTarget,
+      "Pull request destination changed since the event.",
+    );
+    requirePolicy(isBranch(pr.head.ref), "Disallowed source branch reference.");
     const sourceTip =
       pr.head.ref === "main"
         ? main
@@ -143,41 +230,20 @@ export async function verifyPull(reader, number, repositoryId, graph) {
 async function run() {
   const env = process.env;
   requirePolicy(
-    env.GITHUB_REPOSITORY === repository &&
-      Number.isSafeInteger(Number(env.GITHUB_REPOSITORY_ID)) &&
-      Number(env.GITHUB_REPOSITORY_ID) > 0,
-    "Unexpected workflow repository.",
-  );
-  requirePolicy(
-    allowedRoots.includes(env.GITHUB_REF) &&
-      isSha(env.GITHUB_WORKFLOW_SHA) &&
-      git("rev-parse", "HEAD") === env.GITHUB_WORKFLOW_SHA,
-    "Use the trusted workflow revision on a protected branch.",
-  );
-  requirePolicy(
     typeof env.GH_TOKEN === "string" && env.GH_TOKEN.length > 0,
     "Missing read-only Actions token.",
   );
-  const reader = githubReader(env.GH_TOKEN);
   const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"));
-  requirePolicy(
-    event?.repository?.id === Number(env.GITHUB_REPOSITORY_ID),
-    "Unexpected event repository.",
-  );
-  let numbers;
-  if (env.GITHUB_EVENT_NAME === "pull_request_target") {
-    requirePolicy(
-      env.GITHUB_REF === `refs/heads/${event.pull_request?.base?.ref}`,
-      "Unexpected trusted base ref.",
-    );
-    numbers = [event.number];
-  } else {
-    requirePolicy(
-      ["push", "workflow_dispatch"].includes(env.GITHUB_EVENT_NAME),
-      "Unsupported policy event.",
-    );
-    numbers = await reader.openPulls();
-  }
+  const selection = selectPullRequest(env, event, git("rev-parse", "HEAD"));
+  const reader = githubReader(env.GH_TOKEN);
+  const numbers = selection ? [selection.number] : await reader.openPulls();
+  const graph = {
+    isAncestor(older, newer) {
+      ensureGitCommits([older, newer]);
+      return isAncestor(older, newer);
+    },
+    isExactSync,
+  };
 
   let failures = 0;
   for (const number of numbers) {
@@ -186,7 +252,8 @@ async function run() {
         reader,
         number,
         Number(env.GITHUB_REPOSITORY_ID),
-        { isAncestor, isExactSync },
+        graph,
+        selection?.target,
       );
       console.log(
         `PR #${number} passed ${result.direction}: head=${result.head} base=${result.base} main=${result.main} development=${result.development} test-merge=${result.testMerge}`,
@@ -195,7 +262,7 @@ async function run() {
       failures++;
       // The PR number is numeric. Provider error bodies and event text are never logged.
       console.error(
-        `PR #${Number.isSafeInteger(number) ? number : "unknown"}: ${error instanceof PolicyError ? error.message : "Unable to verify GitHub or Git snapshot data."}`,
+        `PR #${isPullNumber(number) ? number : "unknown"}: ${error instanceof PolicyError ? error.message : "Unable to verify GitHub or Git snapshot data."}`,
       );
     }
   }
@@ -205,7 +272,7 @@ async function run() {
 if (process.env.GOVERNANCE_POLICY_RUN === "1") {
   await run().catch(() => {
     console.error(
-      "Branch Policy gate could not verify trusted execution or complete the PR inventory.",
+      "Branch Policy advisory could not verify trusted execution or complete the PR inventory.",
     );
     process.exitCode = 1;
   });
