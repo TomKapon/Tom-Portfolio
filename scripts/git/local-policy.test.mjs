@@ -209,7 +209,15 @@ test("installer preserves custom hooks and configured paths and safely uninstall
   assert.equal(git("config", "core.hooksPath"), "other-hooks");
   git("config", "--unset", "core.hooksPath");
   install();
-  assert.ok(existsSync(preCommit) && existsSync(prePush));
+  const installedPreCommit = readFileSync(preCommit, "utf8");
+  assert.equal(
+    installedPreCommit,
+    readFileSync(
+      new URL("../../.githooks/pre-commit", import.meta.url),
+      "utf8",
+    ),
+  );
+  assert.ok(existsSync(prePush));
   writeFileSync(preCommit, "locally edited wrapper");
   reject(
     /differs from the distributed version/,
