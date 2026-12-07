@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 export const localWeb = "http://127.0.0.1:3000";
 export const localApi = "http://127.0.0.1:4000";
 
+const removedDnsIncident =
+  /Fixing DNS timeouts on a lab server|corrected the firewall permissions for the service|See the lab topology|dns-troubleshooting|Troubleshooting account/i;
+
 export function previewOrigin(value: string | undefined) {
   if (!value) throw new Error("Supply the Vercel preview deployment URL.");
   const address = new URL(value);
@@ -65,7 +68,9 @@ export async function checkWeb(
     "Homepage GitHub profile link",
   );
   assert.match(home, /Homelab logical map/);
-  assert.match(home, /Fixing DNS timeouts on a lab server/);
+  assert.match(home, /Running my infrastructure lab/);
+  assert.match(home, /Automating software tests and security checks/);
+  assert.doesNotMatch(home, removedDnsIncident, "Removed DNS incident on /");
   assert.match(home, /View my work/);
 
   for (const [path, pattern] of [
@@ -73,11 +78,18 @@ export async function checkWeb(
     ["/projects", /Platform Incident Lab/],
     ["/projects/infrastructure-security-homelab", /Services by machine/],
     ["/projects/portfolio-ci-cd-testing", /How changes are verified/],
+    ["/projects/platform-incident-lab", /Platform Incident Lab/],
     ["/sitemap.xml", /infrastructure-security-homelab/],
   ] as const) {
     const page = await runtimeRequest(origin, path, headers);
     assert.equal(page.status, 200, path);
-    assert.match(await page.text(), pattern);
+    const content = await page.text();
+    assert.match(content, pattern);
+    assert.doesNotMatch(
+      content,
+      removedDnsIncident,
+      `Removed DNS incident on ${path}`,
+    );
   }
   const asset = await runtimeRequest(
     origin,

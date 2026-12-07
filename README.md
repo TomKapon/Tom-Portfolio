@@ -6,8 +6,6 @@ I'm Tom Kapon, based in Crissier, Switzerland. My background is in C#/.NET devel
 
 ## My homelab
 
-When DNS queries from my workstation timed out, I adjusted the firewall permissions for the test service. I then verified the expected DNS response over UDP and TCP.
-
 The lab runs on Proxmox, with eight virtual machines and a Plex LXC container. OPNsense has interfaces on separate bridges for production, DMZ and staging. Ubuntu and RHEL guests host services including Traefik, Authentik, Grafana, Uptime Kuma and PostgreSQL, as well as environments for Linux and application testing.
 
 The homelab section brings together the network diagrams, the roles of the machines and the choices behind the setup.
