@@ -204,9 +204,7 @@ describe("production release", () => {
       "Vercel rejected rollback",
     );
     expect(operations.rollback.mock.calls).toEqual([["web", previous.web]]);
-    expect(operations.report).toHaveBeenCalledWith(
-      expect.stringContaining("Recovery incomplete"),
-    );
+    expect(operations.report).toHaveBeenCalledWith("recovery-incomplete");
     expect(live).toEqual(staged);
   });
 

@@ -1,16 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-  appendFileSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import {
-  applications,
   prepareRelease,
   publishRelease,
   recoverRelease,
@@ -30,13 +23,21 @@ import {
   verifyCandidateCatalogue,
   verifyCatalogueCompatibility,
 } from "./release-runtime.ts";
-import { previewOrigin } from "./runtime.ts";
+import {
+  deploymentOrigin,
+  deploymentPattern,
+  parseReleaseJournal,
+  projectNames,
+  projectPattern,
+  readVercel,
+  record,
+  reportRelease,
+  revisionPattern,
+  teamPattern,
+  validateJournalDeployments,
+} from "./release-boundaries.ts";
 
 const env = process.env;
-const revisionPattern = /^[a-f0-9]{40}$/;
-const deploymentPattern = /^dpl_[a-zA-Z0-9]+$/;
-const projectPattern = /^prj_[a-zA-Z0-9]+$/;
-
 function required(key: string, pattern?: RegExp) {
   const value = env[key];
   assert.ok(
@@ -62,20 +63,20 @@ assert.equal(
   revision,
   "Checkout must match the workflow revision",
 );
-const team = required("VERCEL_ORG_ID", /^team_[a-zA-Z0-9]+$/);
+const team = required("VERCEL_ORG_ID", teamPattern);
 const token = required("VERCEL_TOKEN");
 const temp = required("RUNNER_TEMP");
 const planPath = join(temp, "portfolio-release.json");
 const recoveryPath = join(temp, "portfolio-recovery", "portfolio-release.json");
 const targets = {
   api: {
-    name: "tom-portfolio-api-preview",
+    name: projectNames.api,
     origin: publicApi,
     framework: "express",
     id: required("VERCEL_API_PROJECT_ID", projectPattern),
   },
   web: {
-    name: "tom-portfolio",
+    name: projectNames.web,
     origin: publicWeb,
     framework: "nextjs",
     id: required("VERCEL_WEB_PROJECT_ID", projectPattern),
@@ -87,30 +88,12 @@ assert.notEqual(
   "Production project IDs must be distinct",
 );
 
-function report(message: string) {
-  console.info(message);
-  if (env.GITHUB_STEP_SUMMARY)
-    appendFileSync(env.GITHUB_STEP_SUMMARY, message + "\n\n");
-}
-
-async function vercelGet<T>(path: string) {
-  const url = new URL(path, "https://api.vercel.com");
-  url.searchParams.set("teamId", team);
-  const response = await fetch(url, {
-    headers: { authorization: `Bearer ${token}` },
-    redirect: "error",
-    signal: AbortSignal.timeout(15_000),
-  });
-  assert.ok(
-    response.ok,
-    `Vercel read failed with HTTP ${response.status} (${url.pathname})`,
-  );
-  return (await response.json()) as T;
-}
+const report: ReleaseOperations["report"] = (event, app, deployment) =>
+  reportRelease(event, app, deployment, env.GITHUB_STEP_SUMMARY);
 
 async function project(app: Application) {
   const target = targets[app];
-  const value = await vercelGet<{
+  const value = await readVercel<{
     id: string;
     name: string;
     accountId: string;
@@ -121,7 +104,7 @@ async function project(app: Application) {
     autoAssignCustomDomains?: boolean;
     lastAliasRequest?: { jobStatus?: string };
     rollingRelease?: unknown;
-  }>(`/v9/projects/${target.id}`);
+  }>(team, token, "project", target.id);
   assert.ok(
     value.id === target.id &&
       value.name === target.name &&
@@ -141,7 +124,7 @@ async function inspectDeployment(
   expectedRun?: string,
 ): Promise<Deployment> {
   assert.match(id, deploymentPattern, "Invalid deployment ID");
-  const value = await vercelGet<{
+  const value = await readVercel<{
     id: string;
     url: string;
     target: string;
@@ -151,7 +134,7 @@ async function inspectDeployment(
     project?: { id: string };
     meta?: Record<string, string>;
     gitSource?: { sha?: string };
-  }>(`/v13/deployments/${id}`);
+  }>(team, token, "deployment", id);
   assert.ok(
     value.id === id &&
       (value.projectId ?? value.project?.id) === targets[app].id &&
@@ -171,22 +154,27 @@ async function inspectDeployment(
     value.gitSource?.sha ??
     value.meta?.githubCommitSha;
   assert.ok(
-    sha && revisionPattern.test(sha),
+    typeof sha === "string" && revisionPattern.test(sha),
     `Deployment ${id} has no usable revision`,
   );
-  return { id, revision: sha, origin: previewOrigin(`https://${value.url}`) };
+  assert.ok(typeof value.url === "string", "Missing Vercel deployment URL.");
+  return {
+    id,
+    revision: sha,
+    origin: deploymentOrigin(app, `https://${value.url}`),
+  };
 }
 
 async function alias(origin: string) {
   const hostname = new URL(origin).hostname;
-  const value = await vercelGet<{
+  const value = await readVercel<{
     alias: string;
     projectId: string;
     deploymentId: string;
     redirect?: string;
     redirectStatusCode?: number;
     deletedAt?: number;
-  }>(`/v4/aliases/${hostname}`);
+  }>(team, token, "alias", hostname);
   assert.ok(
     value.alias === hostname && !value.deletedAt,
     `Unexpected alias record for ${hostname}`,
@@ -256,41 +244,42 @@ async function stage(app: Application, sha: string) {
   try {
     execFileSync("git", ["archive", "--output", archive, sha]);
     execFileSync("tar", ["-xf", archive, "-C", directory]);
-    const result = JSON.parse(
-      runVercel(
-        app,
-        [
-          "deploy",
-          directory,
-          "--prod",
-          "--skip-domain",
-          "--yes",
-          "--project",
-          targets[app].id,
-          "--meta",
-          `portfolioReleaseSha=${sha}`,
-          "--meta",
-          `portfolioReleaseRun=${run}`,
-          "--json",
-        ],
-        12 * 60_000,
+    const result = record(
+      JSON.parse(
+        runVercel(
+          app,
+          [
+            "deploy",
+            directory,
+            "--prod",
+            "--skip-domain",
+            "--yes",
+            "--project",
+            targets[app].id,
+            "--meta",
+            `portfolioReleaseSha=${sha}`,
+            "--meta",
+            `portfolioReleaseRun=${run}`,
+            "--json",
+          ],
+          12 * 60_000,
+        ),
       ),
     );
-    const record = result.deployment ?? result;
+    const candidate = record(result.deployment ?? result);
     assert.ok(
-      typeof record.id === "string" &&
-        typeof record.url === "string" &&
-        record.target === "production" &&
-        record.readyState === "READY",
+      typeof candidate.id === "string" &&
+        candidate.target === "production" &&
+        candidate.readyState === "READY",
       `No ready staged deployment for ${app}`,
     );
-    const deployment = await inspectDeployment(app, record.id, run);
+    const origin = deploymentOrigin(app, candidate.url);
+    const deployment = await inspectDeployment(app, candidate.id, run);
     assert.ok(
-      deployment.origin === previewOrigin(record.url) &&
-        deployment.revision === sha,
+      deployment.origin === origin && deployment.revision === sha,
       `Unexpected staged URL or revision for ${app}`,
     );
-    report(`Staged ${app}: ${deployment.id} (${deployment.revision})`);
+    report("staged", app, deployment);
     return deployment;
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -330,9 +319,7 @@ const operations: ReleaseOperations = {
     verifyCatalogueCompatibility(previous, candidate);
     await checkReleaseWeb(publicWeb, previous, undefined, true);
     await checkReleaseWeb(plan.staged.web.origin, candidate, bypass("web"));
-    report(
-      "Verified existing and staged catalogue contracts, staged frontend routes, canonical URLs and security headers.",
-    );
+    report("compatible");
   },
   async promote(app, deployment) {
     await requireDeployment(app, deployment);
@@ -380,54 +367,20 @@ async function readPlan(
   run: string,
   attempt: string,
 ): Promise<ReleasePlan> {
-  const journal = JSON.parse(readFileSync(path, "utf8"));
-  assert.ok(
-    journal.version === 1 &&
-      journal.run === run &&
-      journal.attempt === attempt &&
-      journal.team === team &&
-      journal.plan?.revision === sha &&
-      journal.projects?.api === targets.api.id &&
-      journal.projects?.web === targets.web.id,
-    "Release journal does not match the requested run and projects",
+  const journal = parseReleaseJournal(readFileSync(path, "utf8"), {
+    revision: sha,
+    run,
+    attempt,
+    team,
+    projects: { api: targets.api.id, web: targets.web.id },
+  });
+  return validateJournalDeployments(
+    journal,
+    `${run}/${attempt}`,
+    (app, until) =>
+      readVercel(team, token, "deployments", targets[app].id, until),
+    inspectDeployment,
   );
-  const plan: ReleasePlan = journal.plan;
-  const ids = new Set<string>();
-  for (const app of applications) {
-    assert.ok(
-      plan.staged?.[app]?.revision === sha &&
-        plan.previous?.[app]?.revision !== sha,
-      "Invalid journal revisions",
-    );
-    for (const deployment of [plan.previous[app], plan.staged[app]]) {
-      assert.match(
-        deployment.id,
-        deploymentPattern,
-        "Invalid journal deployment ID",
-      );
-      assert.match(
-        deployment.revision,
-        revisionPattern,
-        "Invalid journal revision",
-      );
-      assert.ok(
-        !ids.has(deployment.id),
-        "Journal deployment IDs must be distinct",
-      );
-      ids.add(deployment.id);
-      await requireDeployment(
-        app,
-        deployment,
-        deployment.id === plan.staged[app].id ? `${run}/${attempt}` : undefined,
-      );
-    }
-  }
-  assert.equal(
-    plan.previous.api.revision,
-    plan.previous.web.revision,
-    "Invalid prior deployment pair",
-  );
-  return plan;
 }
 
 async function execute() {
@@ -472,13 +425,8 @@ async function execute() {
   else throw new Error("Unknown release action");
 }
 
-await execute().catch((error: unknown) => {
-  const message =
-    error instanceof Error && error.name === "AssertionError"
-      ? error.message
-      : error instanceof Error && error.name === "Error"
-        ? error.message
-        : "Provider or runtime request failed. Inspect the release journal and Vercel activity.";
-  report(message.replace(/[\r\n]/g, " "));
+await execute().catch(() => {
+  // Exceptions can include provider response text, a journal value or a credential.
+  report("failed");
   process.exitCode = 1;
 });

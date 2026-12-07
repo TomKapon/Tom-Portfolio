@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { ReleaseEvent } from "./release-boundaries.ts";
 
 export const applications = ["api", "web"] as const;
 export type Application = (typeof applications)[number];
@@ -18,7 +19,7 @@ export type ReleaseOperations = {
   rollback(app: Application, deployment: Deployment): Promise<void>;
   verifyPublic(app: Application, restored: boolean): Promise<void>;
   verifyAutomaticAssignmentDisabled(app: Application): Promise<void>;
-  report(message: string): void;
+  report(event: ReleaseEvent, app?: Application, deployment?: Deployment): void;
 };
 
 async function requireCurrent(
@@ -50,9 +51,7 @@ export async function prepareRelease(
     "This revision is already public.",
   );
   for (const app of applications) {
-    operations.report(
-      `Current ${app}: ${previous[app].id} (${previous[app].revision})`,
-    );
+    operations.report("current", app, previous[app]);
     await operations.verifyAutomaticAssignmentDisabled(app);
   }
   const staged = {
@@ -95,9 +94,7 @@ export async function publishRelease(
 
   for (const app of applications) {
     await requireCurrent(operations, app, plan.staged[app]);
-    operations.report(
-      `Public ${app}: ${plan.staged[app].id} (${plan.revision})`,
-    );
+    operations.report("public", app, plan.staged[app]);
   }
 }
 
@@ -106,7 +103,6 @@ export async function recoverRelease(
   plan: ReleasePlan,
 ) {
   const restoreOrder = ["web", "api"] as const;
-  let phase: string = "checking both public aliases";
   try {
     for (const app of restoreOrder) {
       const live = await operations.current(app);
@@ -117,7 +113,6 @@ export async function recoverRelease(
     }
 
     for (const app of restoreOrder) {
-      phase = `restoring ${app} to ${plan.previous[app].id}`;
       const live = await operations.current(app);
       if (live.id !== plan.previous[app].id) {
         assert.equal(
@@ -130,19 +125,14 @@ export async function recoverRelease(
       await requireCurrent(operations, app, plan.previous[app]);
     }
     for (const app of restoreOrder) {
-      phase = `verifying restored ${app}`;
       await operations.verifyAutomaticAssignmentDisabled(app);
       await operations.verifyPublic(app, true);
-      operations.report(
-        `Verified restored ${app}: ${plan.previous[app].id} (${plan.previous[app].revision})`,
-      );
+      operations.report("restored", app, plan.previous[app]);
     }
     for (const app of applications)
       await requireCurrent(operations, app, plan.previous[app]);
   } catch (error) {
-    operations.report(
-      `Recovery incomplete while ${phase}. Reconcile both aliases before retrying.`,
-    );
+    operations.report("recovery-incomplete");
     throw error;
   }
 }
