@@ -37,6 +37,8 @@ jobs:
       - run: pnpm run test:unit
       - run: pnpm run test:component
       - run: pnpm run test:integration
+      - name: Test branch policy and local Git hooks
+        run: node --test --test-isolation=none scripts/git/*.test.mjs
       - run: pnpm run test:coverage
       - name: Upload coverage
         if: always()

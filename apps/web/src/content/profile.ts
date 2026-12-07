@@ -1,6 +1,6 @@
 export const profile = {
   name: "Tom Kapon",
-  origin: "https://kapon-myportfolio.com",
+  origin: "https://www.kapon-myportfolio.com",
   github: "https://github.com/TomKapon",
   repository: "https://github.com/TomKapon/Tom-Portfolio",
 };
