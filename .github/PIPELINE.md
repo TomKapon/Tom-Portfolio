@@ -1,6 +1,6 @@
 # Portfolio CI/CD contract
 
-The pipeline is intentionally installed before the application. Application jobs fail on a missing manifest or lockfile; no placeholder test may exit successfully. All changes target development until the rebuild is reviewed. This document is the implementation contract for the new Next.js and Express workspace.
+The pipeline is intentionally installed before the application. Application jobs fail on a missing manifest or lockfile; no placeholder test may exit successfully. Follow [CONTRIBUTING.md](../CONTRIBUTING.md) for branch direction, integration, release and synchronization. This document is the implementation contract for the new Next.js and Express workspace.
 
 ## Required workspace interface
 
