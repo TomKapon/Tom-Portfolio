@@ -1,6 +1,14 @@
 name: Production release
 on:
   workflow_dispatch:
+    inputs:
+      recovery_run_id:
+        description: Failed or cancelled production release run ID (leave blank to release)
+        type: string
+      recovery_run_attempt:
+        description: Attempt number that contains the release journal
+        type: string
+        default: '1'
 permissions:
   contents: read
 concurrency:
@@ -14,9 +22,11 @@ jobs:
       - name: Require the production branch
         run: test "$GITHUB_REF" = refs/heads/main
   quality:
+    if: inputs.recovery_run_id == ''
     needs: branch
     uses: ./.github/workflows/ci.yml
   security:
+    if: inputs.recovery_run_id == ''
     needs: branch
     uses: ./.github/workflows/security.yml
     permissions:
@@ -24,6 +34,7 @@ jobs:
       actions: read
       security-events: write
   codeql:
+    if: inputs.recovery_run_id == ''
     needs: branch
     uses: ./.github/workflows/codeql.yml
     permissions:
@@ -31,68 +42,97 @@ jobs:
       actions: read
       security-events: write
   browser:
+    if: inputs.recovery_run_id == ''
     needs: branch
     uses: ./.github/workflows/browser.yml
   release:
     needs: [quality, security, codeql, browser]
+    if: github.ref == 'refs/heads/main' && inputs.recovery_run_id == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     environment: production
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+      VERCEL_API_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-workspace
-      - name: Verify explicit release configuration
+      - name: Record current production, stage both projects and verify compatibility
+        timeout-minutes: 30
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_WEB_RELEASE_BYPASS: ${{ secrets.VERCEL_WEB_RELEASE_BYPASS }}
+          VERCEL_API_RELEASE_BYPASS: ${{ secrets.VERCEL_API_RELEASE_BYPASS }}
+        run: node scripts/release.ts prepare
+      - name: Save the recovery journal before promotion
+        id: journal
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: production-journal-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/portfolio-release.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Promote and verify API, then web
+        id: publish
+        timeout-minutes: 7
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/release.ts publish
+      - name: Reconcile public aliases after failure or cancellation
+        if: ${{ always() && steps.journal.outcome == 'success' && steps.publish.outcome != 'success' }}
+        timeout-minutes: 7
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/release.ts recover
+  recover:
+    needs: branch
+    if: github.ref == 'refs/heads/main' && inputs.recovery_run_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Validate the originating release run and attempt
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECOVERY_RUN_ID: ${{ inputs.recovery_run_id }}
+          RECOVERY_RUN_ATTEMPT: ${{ inputs.recovery_run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$RECOVERY_RUN_ID" =~ ^[1-9][0-9]*$ && "$RECOVERY_RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RECOVERY_RUN_ID/attempts/$RECOVERY_RUN_ATTEMPT" |
+            jq --exit-status --raw-output '
+              select((.path | split("@")[0]) == ".github/workflows/release.yml" and .head_branch == "main" and
+                .event == "workflow_dispatch" and .status == "completed" and
+                (.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")) | .head_sha
+            ')"
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+      - name: Download only the selected release journal
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: production-journal-${{ inputs.recovery_run_attempt }}
+          run-id: ${{ inputs.recovery_run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/portfolio-recovery
+      - name: Restore and verify the recorded production pair
+        timeout-minutes: 7
+        env:
+          RECOVERY_RUN_ID: ${{ inputs.recovery_run_id }}
+          RECOVERY_RUN_ATTEMPT: ${{ inputs.recovery_run_attempt }}
+          RECOVERY_SHA: ${{ steps.source.outputs.sha }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
           VERCEL_WEB_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
           VERCEL_API_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
-        run: |
-          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_WEB_PROJECT_ID VERCEL_API_PROJECT_ID; do
-            if [[ -z "${!key}" ]]; then
-              echo "::error::$key must be configured before production release."
-              exit 1
-            fi
-          done
-      - name: Stage API production deployment
-        id: api
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          url="$(pnpm exec vercel deploy --prod --skip-domain --yes --project "$VERCEL_PROJECT_ID" --json |
-            jq --exit-status --raw-output '(.deployment // .) | select(.target == "production" and .readyState == "READY") | .url')"
-          [[ "$url" =~ ^https://[-a-z0-9]+\.vercel\.app/?$ ]]
-          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
-      - name: Stage web production deployment
-        id: web
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          url="$(pnpm exec vercel deploy --prod --skip-domain --yes --project "$VERCEL_PROJECT_ID" --json |
-            jq --exit-status --raw-output '(.deployment // .) | select(.target == "production" and .readyState == "READY") | .url')"
-          [[ "$url" =~ ^https://[-a-z0-9]+\.vercel\.app/?$ ]]
-          printf 'url=%s\n' "$url" >> "$GITHUB_OUTPUT"
-      - name: Promote API
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
-          API_URL: ${{ steps.api.outputs.url }}
-        run: pnpm exec vercel promote "$API_URL" --yes
-      - name: Verify public API health
-        run: curl --fail --silent --show-error --retry 3 --retry-delay 2 https://tom-portfolio-api-preview.vercel.app/health | jq --exit-status '.status == "ok"' >/dev/null
-      - name: Promote web application
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
-          WEB_URL: ${{ steps.web.outputs.url }}
-        run: pnpm exec vercel promote "$WEB_URL" --yes
+        run: node scripts/release.ts recover-prior
