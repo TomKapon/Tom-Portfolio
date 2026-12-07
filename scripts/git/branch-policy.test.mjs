@@ -147,6 +147,7 @@ function fixture(overrides = {}) {
   const pr = {
     number: 42,
     state: "open",
+    merged: false,
     merge_commit_sha: merge,
     head: { repo: { id: 100 }, ref: normal.source, sha: head },
     base: { repo: { id: 100 }, ref: normal.target, sha: development },
@@ -274,12 +275,15 @@ test("the advisory workflow checks out trusted code with read-only permissions",
     "workflow_dispatch",
   ]);
   const job = workflow.jobs["branch-policy"];
+  assert.equal(job.name, "Branch Policy advisory");
   assert.equal(job.environment, undefined);
   const checkout = job.steps.find((step) =>
     step.uses?.startsWith("actions/checkout@"),
   );
   assert.equal(checkout.with.ref, "${{ github.workflow_sha }}");
   assert.equal(checkout.with["persist-credentials"], false);
+  assert.equal(checkout.with["fetch-depth"], 0);
+  assert.equal(checkout.with["allow-unsafe-pr-checkout"], undefined);
   assert.deepEqual(
     job.steps.flatMap((step) => step.run ?? []),
     ["node scripts/git/github-policy.mjs"],
