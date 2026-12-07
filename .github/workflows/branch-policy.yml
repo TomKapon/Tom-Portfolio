@@ -1,0 +1,40 @@
+name: Branch policy audit
+on:
+  pull_request_target:
+    branches: [main, development]
+    types:
+      [
+        opened,
+        reopened,
+        synchronize,
+        edited,
+        ready_for_review,
+        converted_to_draft,
+      ]
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  branch-policy:
+    name: Branch Policy gate
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Evaluate current PR and protected branch snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOVERNANCE_POLICY_RUN: "1"
+        run: node scripts/git/github-policy.mjs
