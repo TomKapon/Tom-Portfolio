@@ -40,6 +40,15 @@ describe("contact delivery", () => {
       (await POST(request(valid, undefined, "https://other.example"))).status,
     ).toBe(403);
     expect((await POST(request(valid, undefined, ""))).status).toBe(403);
+    const formPost = new NextRequest("https://portfolio.example/contact", {
+      method: "POST",
+      headers: {
+        origin: "https://portfolio.example",
+        "content-type": "application/x-www-form-urlencoded",
+      },
+      body: "name=Ada&email=ada%40example.org&message=Hello+from+another+form",
+    });
+    expect((await POST(formPost)).status).toBe(415);
     expect((await POST(request({ ...valid, email: "invalid" }))).status).toBe(
       400,
     );

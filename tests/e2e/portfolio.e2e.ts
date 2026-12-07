@@ -77,20 +77,14 @@ test("renders the portfolio and navigates to verified work and background", asyn
   await expect(
     page.getByRole("heading", { name: "Selected work" }),
   ).toBeVisible();
-  await page
-    .getByRole("link", { name: "Read the troubleshooting steps" })
-    .click();
-  await expect(page).toHaveURL(
-    /infrastructure-security-homelab#dns-troubleshooting$/,
-  );
-  const dns = page.locator("#dns-troubleshooting");
+  await page.getByRole("link", { name: "See the lab topology" }).click();
+  await expect(page).toHaveURL(/infrastructure-security-homelab#topology$/);
   await expect(
-    dns.getByRole("heading", { name: "Fixing DNS timeouts on a lab server" }),
+    page.getByRole("heading", { name: "Proxmox topology" }),
   ).toBeInViewport();
   await expect(
-    dns.getByRole("heading", { name: "How I verified the result" }),
-  ).toBeVisible();
-  await expect(dns.locator("code")).toHaveText(["dig", "dig +tcp", "NOERROR"]);
+    page.getByRole("heading", { name: "Fixing DNS timeouts on a lab server" }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", {
       level: 1,
@@ -388,7 +382,7 @@ test("keeps historical URLs usable and all internal content links reachable", as
   request,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const publicOrigin = "https://kapon-myportfolio.com";
+  const publicOrigin = "https://www.kapon-myportfolio.com";
   const old = await request.get("/projects/portfolio-ci", { maxRedirects: 0 });
   expect(old.status()).toBe(308);
   expect(old.headers().location).toContain("/projects/portfolio-ci-cd-testing");

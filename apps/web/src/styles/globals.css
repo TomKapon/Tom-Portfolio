@@ -83,7 +83,6 @@ summary {
 main,
 #contact,
 #work,
-#dns-troubleshooting,
 #experience-title {
   scroll-margin-top: 1.5rem;
 }
@@ -399,17 +398,12 @@ main,
 .metrics > div + div {
   border-inline-start: 1px solid var(--border);
 }
-.metrics dt,
-.audit-date {
+.metrics dt {
   color: var(--accent);
   font: 500 0.8125rem/1.45 var(--mono);
 }
 .metrics dd {
   font: 500 clamp(1.8rem, 3.6vw, 3rem)/1 var(--display);
-}
-.audit-date {
-  margin-top: 0.75rem;
-  color: var(--muted);
 }
 .timeline {
   list-style: none;
@@ -543,17 +537,6 @@ main,
 .project-list article h3,
 .case-overview h2 {
   margin-block: 0.48rem 0.75rem;
-}
-.dns-narrative {
-  display: grid;
-  gap: 1.35rem;
-}
-.dns-narrative h3 {
-  font-size: clamp(1.2rem, 1.04rem + 0.65vw, 1.55rem);
-  margin-bottom: 0.45rem;
-}
-.project-list article .text-link + .text-link {
-  margin-inline-start: 1rem;
 }
 .project-list article h2 {
   font-size: clamp(1.45rem, 1.29rem + 0.7vw, 2rem);

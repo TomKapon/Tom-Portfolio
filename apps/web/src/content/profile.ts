@@ -1,6 +1,6 @@
 export const profile = {
   name: "Tom Kapon",
-  origin: "https://kapon-myportfolio.com",
+  origin: "https://www.kapon-myportfolio.com",
   github: "https://github.com/TomKapon",
   repository: "https://github.com/TomKapon/Tom-Portfolio",
 };
@@ -8,8 +8,8 @@ export const profile = {
 export const experience = [
   {
     employer: "Independent · Switzerland",
-    role: "Independent IT Support",
-    period: "Jul 2024 – Jun 2026",
+    role: "IT Consultant",
+    period: "Jul 2023 – Nov 2026",
     description: "Troubleshot workstation, software and connectivity issues.",
   },
   {

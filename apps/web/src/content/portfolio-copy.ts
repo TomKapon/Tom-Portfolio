@@ -14,20 +14,16 @@ export const hero = {
 const homelabSlug = "infrastructure-security-homelab" satisfies ProjectSlug;
 const deliverySlug = "portfolio-ci-cd-testing" satisfies ProjectSlug;
 
-export const dnsTitle = "Fixing DNS timeouts on a lab server";
-export const dnsAnchor = "dns-troubleshooting";
 export const homelabPath = `/projects/${homelabSlug}`;
 
-export const dnsStory = {
-  title: dnsTitle,
-  summary:
-    "My lab server’s web services were responding, but its DNS service wasn’t answering queries from my workstation. I tested it with dig, corrected the firewall permissions for the service, and repeated the checks over UDP and TCP. Both returned the expected address.",
-  href: `${homelabPath}#${dnsAnchor}`,
-  link: "Read the troubleshooting steps",
-};
-
 export const featuredStories = [
-  dnsStory,
+  {
+    title: "Fixing DNS timeouts on a lab server",
+    summary:
+      "My lab server’s web services were responding, but its DNS service wasn’t answering queries from my workstation. I tested it with dig, corrected the firewall permissions for the service, and repeated the checks over UDP and TCP. Both returned the expected address.",
+    href: `${homelabPath}#topology`,
+    link: "See the lab topology",
+  },
   {
     title: "Running my infrastructure lab",
     summary:
