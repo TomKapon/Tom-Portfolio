@@ -74,17 +74,36 @@ test("renders the portfolio and navigates to verified work and background", asyn
   ).toBeGreaterThan(0);
   await action.click();
   await expect(page).toHaveURL(/#work$/);
+  const selectedWork = page.getByRole("region", { name: "Selected work" });
+  await expect(selectedWork.getByRole("article")).toHaveCount(2);
+  await expect(selectedWork.getByRole("heading", { level: 3 })).toHaveText([
+    "Running my infrastructure lab",
+    "Automating software tests and security checks",
+  ]);
   await expect(
-    page.getByRole("heading", { name: "Selected work" }),
-  ).toBeVisible();
-  await page.getByRole("link", { name: "See the lab topology" }).click();
+    page.getByText(
+      /Fixing DNS timeouts on a lab server|corrected the firewall permissions for the service/i,
+    ),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "See the lab topology", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    selectedWork.locator(
+      'a[href="/projects/infrastructure-security-homelab#topology"]',
+    ),
+  ).toHaveCount(0);
+  await page.getByRole("link", { name: "Explore the full topology" }).click();
   await expect(page).toHaveURL(/infrastructure-security-homelab#topology$/);
   await expect(
     page.getByRole("heading", { name: "Proxmox topology" }),
   ).toBeInViewport();
   await expect(
-    page.getByRole("heading", { name: "Fixing DNS timeouts on a lab server" }),
+    page.getByText(
+      /Fixing DNS timeouts on a lab server|Troubleshooting account/i,
+    ),
   ).toHaveCount(0);
+  await expect(page.locator("#dns-troubleshooting")).toHaveCount(0);
   await expect(
     page.getByRole("heading", {
       level: 1,

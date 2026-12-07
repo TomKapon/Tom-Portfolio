@@ -18,13 +18,6 @@ export const homelabPath = `/projects/${homelabSlug}`;
 
 export const featuredStories = [
   {
-    title: "Fixing DNS timeouts on a lab server",
-    summary:
-      "My lab server’s web services were responding, but its DNS service wasn’t answering queries from my workstation. I tested it with dig, corrected the firewall permissions for the service, and repeated the checks over UDP and TCP. Both returned the expected address.",
-    href: `${homelabPath}#topology`,
-    link: "See the lab topology",
-  },
-  {
     title: "Running my infrastructure lab",
     summary:
       "I run a Proxmox homelab with Linux guests, OPNsense and separate bridges for production, DMZ and staging. I use it to administer systems, deploy services and investigate network problems. The case study shows the full topology and the services on each machine.",

@@ -60,7 +60,7 @@ export default function SocialImage() {
           color: "#aebdcb",
         }}
       >
-        Proxmox homelab · DNS troubleshooting · Portfolio CI and security checks
+        Proxmox homelab · Portfolio CI and security checks
       </div>
     </div>,
     size,

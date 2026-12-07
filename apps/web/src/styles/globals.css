@@ -303,7 +303,7 @@ main,
 }
 .featured-stories {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(0.85rem, 2vw, 1.4rem);
 }
 .selected-project {
