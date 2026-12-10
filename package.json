@@ -35,7 +35,7 @@
     "@axe-core/playwright": "4.14.1",
     "@cyclonedx/cyclonedx-library": "10.5.1",
     "@lhci/cli": "0.16.1",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
