@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("explains why contact is disabled and keeps navigation usable", async ({
+    page,
+  }) => {
+    let posts = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/contact"
+      )
+        posts++;
+    });
+    await page.goto("/#contact");
+    const form = page.locator("footer form");
+    const explanation = form.getByRole("status");
+    await expect(explanation).toBeVisible();
+    await expect(explanation).toHaveText("This form requires JavaScript.");
+    for (const field of ["name", "email", "message", "website"]) {
+      await expect(form.locator(`[name=${field}]`)).toBeDisabled();
+    }
+    const send = form.getByRole("button", { name: "Send message" });
+    await expect(send).toBeDisabled();
+    // Send an actual pointer click without waiting for Playwright's enabled check.
+    await send.click({ force: true });
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "About" })
+      .click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(posts).toBe(0);
+  });
+});
+
 test("contact links reach the form and errors preserve entered text", async ({
   page,
 }, info) => {

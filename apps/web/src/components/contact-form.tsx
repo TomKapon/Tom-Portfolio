@@ -1,9 +1,17 @@
 "use client";
 
 import { maxContactBytes, serializeContact } from "../lib/contact";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+
+// React uses the server snapshot until hydration attaches the JSON submit handler.
+const subscribe = () => () => {};
 
 export function ContactForm() {
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -59,6 +67,7 @@ export function ContactForm() {
         Name
         <input
           name="name"
+          disabled={!hydrated}
           autoComplete="name"
           minLength={2}
           maxLength={100}
@@ -69,6 +78,7 @@ export function ContactForm() {
         Email
         <input
           name="email"
+          disabled={!hydrated}
           type="email"
           autoComplete="email"
           maxLength={254}
@@ -79,6 +89,7 @@ export function ContactForm() {
         Message
         <textarea
           name="message"
+          disabled={!hydrated}
           minLength={10}
           maxLength={5000}
           rows={5}
@@ -88,18 +99,23 @@ export function ContactForm() {
       <div className="contact-honeypot" aria-hidden="true">
         <label>
           Website
-          <input name="website" tabIndex={-1} autoComplete="off" />
+          <input
+            name="website"
+            disabled={!hydrated}
+            tabIndex={-1}
+            autoComplete="off"
+          />
         </label>
       </div>
       <button
         className="button button--primary"
         type="submit"
-        disabled={sending}
+        disabled={!hydrated || sending}
       >
         {sending ? "Sending…" : "Send message"}
       </button>
       <p role="status" aria-live="polite">
-        {status}
+        {hydrated ? status : "This form requires JavaScript."}
       </p>
     </form>
   );
