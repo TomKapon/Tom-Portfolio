@@ -1,17 +1,12 @@
-import {
-  checkApi,
-  checkWeb,
-  localApi,
-  localWeb,
-  previewOrigin,
-} from "./runtime.ts";
+import { checkApi, checkWeb, localApi, localWeb } from "./runtime.ts";
 
+import { deploymentOrigin } from "./release-boundaries.ts";
 const preview = process.argv.includes("--preview");
 const webOrigin = preview
-  ? previewOrigin(process.env.PREVIEW_WEB_URL)
+  ? deploymentOrigin("web", process.env.PREVIEW_WEB_URL)
   : localWeb;
 const apiOrigin = preview
-  ? previewOrigin(process.env.PREVIEW_API_URL)
+  ? deploymentOrigin("api", process.env.PREVIEW_API_URL)
   : localApi;
 const webHeaders =
   preview && process.env.PREVIEW_WEB_BYPASS

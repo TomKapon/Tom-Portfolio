@@ -24,7 +24,7 @@ In the GitHub `Preview` environment, configure variables `VERCEL_ORG_ID`, `VERCE
 
 Once **Preview deployment verification** is registered on the GitHub default branch, dispatch it on a trusted branch. Both Vercel projects need a ready production deployment in their history because Vercel can classify a project's first deployment as production even when the CLI requests Preview. Any production bootstrap requires separate approval. [Vercel first-deployment behavior](https://github.com/vercel/vercel-plugin/blob/main/commands/deploy.md)
 
-The workflow checks the project roots, builds both applications, uploads the checked-out commit, and runs HTTPS smoke checks against the resulting ready Preview URLs. Checks cover routes, headers, crawl controls, canonical metadata, public assets, the API contract, and custom 404 behavior. Bypass headers are scoped to their own Vercel origins. The verifier checks redirect responses directly.
+The workflow verifies the team and project roots and archives the exact workflow SHA. It tags each CLI upload with that revision and run attempt. Before the separate runtime step receives any bypass values, both deployment IDs must resolve independently through the team-scoped Vercel API to the expected project, owner, team, immutable hostname, READY state, Preview target and source metadata. The metadata binds the upload to this trusted job and provides no independent content signature. Checks cover routes, headers, crawl controls, canonical metadata, public assets, the API contract, and custom 404 behavior. Bypass headers are scoped to their own Vercel origins. The verifier checks redirect responses directly.
 
 ## Production release
 
