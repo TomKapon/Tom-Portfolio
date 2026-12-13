@@ -19,6 +19,14 @@ test("only publishes reviewed data in HTML, Flight, browser scripts and catalogu
     expect(page.status()).toBe(200);
     const html = await page.text();
     assertPublic(html, path);
+    if (path.startsWith("/projects/")) {
+      expect(html.includes('id="topology"')).toBe(
+        path === "/projects/infrastructure-security-homelab",
+      );
+      expect(html.includes('id="domain-hosting"')).toBe(
+        path === "/projects/portfolio-ci-cd-testing",
+      );
+    }
     for (const match of html.matchAll(
       /<script[^>]* src="(\/[^"]+\.js[^"]*)"/g,
     )) {

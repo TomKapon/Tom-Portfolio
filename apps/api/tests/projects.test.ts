@@ -104,3 +104,11 @@ describe("public project API", () => {
     expect(reportError).toHaveBeenCalledWith(error);
   });
 });
+
+it("resolves details from the same injected catalogue as the list", async () => {
+  const app = createApp({ getProjects: () => [] });
+  await request(app).get("/v1/projects").expect(200, { projects: [] });
+  await request(app)
+    .get("/v1/projects/infrastructure-security-homelab")
+    .expect(404);
+});
