@@ -8,20 +8,16 @@ Vercel’s Next.js and Express framework integrations allow each application to 
 
 ## Portfolio registration, DNS and hosting
 
-The domain map records the configuration shown in screenshots supplied on 4 December 2026, together with Tom’s confirmation that the unused Route 53 hosted zone was deleted. Domain registration, authoritative DNS and application hosting have separate roles:
+Read-only review on 13 December 2026.
 
-| Role                     | Recorded configuration                                                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Domain registration      | AWS Route 53 Domains manages `kapon-myportfolio.com`; registration is `ACTIVE`.                                               |
-| Nameserver delegation    | The registration delegates to `coco.ns.cloudflare.com` and `martin.ns.cloudflare.com`.                                        |
-| Authoritative DNS        | Cloudflare hosts the domain’s DNS records. There is no Route 53 hosted zone in use.                                           |
-| Apex record              | One Cloudflare `A` record for `kapon-myportfolio.com` targets `216.198.79.1`, with proxy status **Proxied** and TTL **Auto**. |
-| Application hosting      | Vercel project `tom-portfolio` hosts the production site at `https://kapon-myportfolio.com`.                                  |
-| Custom-domain attachment | Vercel verified the apex attachment and the custom hostname responds over HTTPS.                                              |
+| Role         | Evidence                                                                                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Registration | The .com registry identifies Amazon Registrar. The 4 December account record shows management through Route 53 Domains.                                                                                                                      |
+| Delegation   | The apex delegates to `coco.ns.cloudflare.com` and `martin.ns.cloudflare.com`. Cloudflare serves authoritative DNS.                                                                                                                          |
+| Routing      | Apex and www A answers match Vercel’s recommended target, `216.198.79.1`. This supports DNS-only routing. A proxied record would normally return Cloudflare addresses. The Cloudflare dashboard setting and TTL were not independently read. |
+| Hosting      | Vercel reports both domains verified. Its apex configuration redirects `kapon-myportfolio.com` to `https://www.kapon-myportfolio.com` with HTTP 308. The www configuration has no redirect.                                                  |
 
-The registrar records the DNS delegation; it is not a hop in an HTTP request. Cloudflare’s proxied record makes its network the web entry point for the apex, while `216.198.79.1` is the configured origin target. Public DNS answers for a proxied record can therefore contain Cloudflare addresses rather than that target. The verified Vercel attachment lets the configured origin serve requests for the custom hostname.
-
-This map describes the externally hosted portfolio. The homelab’s OPNsense, Traefik and cloudflared publishing paths remain a separate system; the portfolio map does not imply that its traffic traverses the home network.
+The animation illustrates a visit starting at the apex. The browser follows the redirect. A visit to www skips that step. Neither registrar delegation nor the homelab is an HTTP hop.
 
 Provider references: [AWS domain nameserver delegation](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/domain-name-servers-glue-records.html), [Cloudflare proxy status](https://developers.cloudflare.com/dns/proxy-status/) and [Vercel project-domain configuration](https://vercel.com/docs/domains/working-with-domains/add-a-domain).
 

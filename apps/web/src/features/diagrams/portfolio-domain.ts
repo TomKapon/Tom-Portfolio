@@ -6,57 +6,45 @@ export const domainConfiguration = {
   hostname: new URL(profile.origin).hostname,
   nameservers: ["coco.ns.cloudflare.com", "martin.ns.cloudflare.com"],
   address: "216.198.79.1",
-  proxyStatus: "Proxied",
-  ttl: "Auto",
+  apex: new URL(profile.origin).hostname.replace(/^www\./, ""),
+  checked: "13 December 2026",
 } as const;
 
-const { hostname, nameservers, address, proxyStatus, ttl } =
-  domainConfiguration;
-
+const { hostname, apex, nameservers, address } = domainConfiguration;
 export const portfolioDomain: Diagram = {
   title: "Portfolio domain and hosting",
-  description:
-    `AWS Route 53 Domains is the registrar for ${hostname}. ` +
-    `The domain registration delegates DNS to Cloudflare using ${nameservers.join(" and ")}. ` +
-    `Cloudflare has an apex A record for ${hostname} pointing to ${address}, with proxy status ${proxyStatus} and TTL ${ttl}. ` +
-    "The lower path illustrates HTTPS requests through Cloudflare’s proxy to the portfolio on Vercel. " +
-    "Nameserver delegation is an administrative relationship; DNS lookup and web requests are separate operations.",
+  description: `AWS Route 53 Domains manages registration for ${apex}. Cloudflare answers DNS queries. Both names resolve to Vercel. A visitor starting at the apex receives a 308 redirect and makes a second HTTPS request to ${hostname}. A direct www visit skips that redirect.`,
   entities: {
     registrar: {
       label: "Route 53 Domains",
-      subtitle: "AWS registrar",
+      subtitle: "AWS registration",
       kind: "cloud",
-      detail:
-        `AWS Route 53 Domains manages registration for ${hostname}. ` +
-        `Its nameservers are ${nameservers.join(" and ")}.`,
+      detail: `Registration for ${apex} delegates DNS to ${nameservers.join(" and ")}.`,
     },
     dns: {
       label: "Cloudflare DNS",
       subtitle: "Authoritative DNS",
       kind: "database",
-      detail:
-        `Cloudflare hosts the authoritative DNS configuration. The apex A record for ${hostname} points to ${address}, ` +
-        `with proxy status ${proxyStatus} and TTL ${ttl}. DNS lookups return Cloudflare proxy addresses; ${address} is the configured origin address.`,
+      detail: `The A answers for both names match Vercel’s address ${address}. This indicates DNS-only routing. A proxied record would return Cloudflare addresses.`,
     },
     visitor: {
       label: "Visitor",
       subtitle: "Browser",
       kind: "internet",
       detail:
-        "The browser resolves the domain before making a web request. The illustrated request path uses the configured Cloudflare proxy and Vercel origin.",
+        "The browser resolves the requested name and connects to Vercel over HTTPS.",
     },
-    proxy: {
-      label: "Cloudflare proxy",
-      subtitle: "Web traffic",
+    apex: {
+      label: "Vercel · apex",
+      subtitle: "Redirect",
       kind: "cloud",
-      detail:
-        "The proxied DNS record places Cloudflare's web proxy in front of the configured Vercel origin. Cloudflare forwards web requests toward that origin.",
+      detail: `Vercel redirects ${apex} to ${hostname} with HTTP 308. The browser follows the redirect.`,
     },
     hosting: {
-      label: "Vercel hosting",
-      subtitle: "Custom domain connected",
+      label: "Vercel · www",
+      subtitle: "Canonical site",
       kind: "server",
-      detail: `Vercel hosts the portfolio and serves HTTPS requests for the connected domain ${hostname}.`,
+      detail: `Vercel hosts the portfolio at ${profile.origin}.`,
     },
   },
   edges: [
@@ -64,7 +52,8 @@ export const portfolioDomain: Diagram = {
       from: "registrar",
       to: "dns",
       kind: "dns-control",
-      label: "Nameservers",
+      relation: "verified",
+      label: "Delegation",
     },
     {
       from: "visitor",
@@ -75,16 +64,17 @@ export const portfolioDomain: Diagram = {
     },
     {
       from: "visitor",
-      to: "proxy",
+      to: "apex",
       kind: "routed",
-      relation: "conceptual",
+      relation: "inferred",
       label: "HTTPS",
     },
     {
-      from: "proxy",
+      from: "apex",
       to: "hosting",
       kind: "hosting",
-      label: "Origin",
+      relation: "verified",
+      label: "HTTP 308",
     },
   ],
   flows: [
@@ -92,17 +82,17 @@ export const portfolioDomain: Diagram = {
       label: "Registration, DNS and portfolio hosting",
       steps: [
         flowStep(
-          `AWS Route 53 Domains manages registration and delegates DNS to Cloudflare using ${nameservers.join(" and ")}.`,
+          "Route 53 Domains delegates DNS to Cloudflare. Registration is separate from web traffic.",
           ["registrar", "dns"],
         ),
         flowStep(
-          `Cloudflare answers DNS lookups with its proxy addresses. The apex A record targets ${address} as the origin, with ${proxyStatus} enabled and ${ttl} TTL.`,
+          "The browser looks up the apex. Both the apex and www resolve to Vercel, consistent with DNS-only records.",
           ["visitor", "dns"],
         ),
         flowStep(
-          `Cloudflare proxies HTTPS requests for ${hostname} to the portfolio hosted on Vercel.`,
-          ["visitor", "proxy"],
-          ["proxy", "hosting"],
+          "Vercel returns a 308 redirect at the apex. The browser requests the canonical www site over HTTPS.",
+          ["visitor", "apex"],
+          ["apex", "hosting"],
         ),
       ],
     },
@@ -128,7 +118,7 @@ export const portfolioDomainWide: DiagramLayout = {
     registrar: box(22, 48, 230, 64),
     dns: box(363, 48, 230, 64),
     visitor: box(22, 204, 230, 64),
-    proxy: box(363, 204, 230, 64),
+    apex: box(363, 204, 230, 64),
     hosting: box(704, 204, 234, 64),
   },
   routes: [
@@ -179,7 +169,7 @@ export const portfolioDomainNarrow: DiagramLayout = {
     registrar: box(18, 56, 150, 82),
     dns: box(184, 56, 150, 82),
     visitor: box(28, 234, 296, 64),
-    proxy: box(28, 368, 296, 64),
+    apex: box(28, 368, 296, 64),
     hosting: box(28, 502, 296, 72),
   },
   routes: [

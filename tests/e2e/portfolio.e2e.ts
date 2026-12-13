@@ -440,7 +440,12 @@ test("keeps historical URLs usable and all internal content links reachable", as
         "216.198.79.1",
       );
       await expect(map.locator(".domain-records")).toContainText(
-        "Proxied · Auto TTL",
+        "DNS-only routing",
+      );
+      await expect(map).toContainText("HTTP 308");
+      await expect(map.locator(".diagram-key")).toContainText("Inferred");
+      await expect(map.locator(".diagram-relationships")).toContainText(
+        "Illustrative",
       );
       await page.evaluate(() => document.fonts.ready);
       for (const width of [1440, 390, 320]) {
