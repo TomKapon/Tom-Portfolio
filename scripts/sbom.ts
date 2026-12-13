@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { posix } from "node:path";
 import { Enums, Models, Serialize, Spec } from "@cyclonedx/cyclonedx-library";
@@ -39,7 +40,7 @@ for (const location of Object.keys(lock.importers)) {
     Enums.ComponentType.Application,
     manifest.name,
     {
-      version: manifest.version ?? "0.1.0",
+      version: manifest.version,
       bomRef: `workspace:${location}`,
     },
   );
@@ -113,10 +114,36 @@ const serializer = new Serialize.JsonSerializer(
 );
 const output = new URL("reports/sbom/", root);
 mkdirSync(output, { recursive: true });
-writeFileSync(
-  new URL("workspace.cdx.json", output),
-  serializer.serialize(bom, { space: 2, sortLists: true }) + "\n",
+const serialized = serializer.serialize(bom, { space: 2, sortLists: true });
+type Component = { "bom-ref": string; name: string; version?: string };
+const inventory: {
+  metadata: { component: Component };
+  components: Component[];
+  dependencies: { ref: string; dependsOn?: string[] }[];
+} = JSON.parse(serialized);
+const components = [inventory.metadata.component, ...inventory.components];
+assert.equal(components.length, references.size);
+const ids = new Set(components.map((item) => item["bom-ref"]));
+assert.equal(ids.size, references.size);
+for (const component of components) {
+  const expected = references.get(component["bom-ref"]);
+  assert.ok(expected, "Unexpected serialized component");
+  assert.equal(component.name, expected.name);
+  assert.equal(component.version, expected.version);
+}
+assert.equal(
+  new Set(inventory.dependencies.map((item) => item.ref)).size,
+  references.size,
 );
+for (const row of inventory.dependencies) {
+  const original = references.get(row.ref);
+  assert.ok(original, "Unknown dependency root");
+  assert.deepEqual(
+    new Set(row.dependsOn ?? []),
+    new Set([...original.dependencies].map((ref) => ref.value)),
+  );
+}
+writeFileSync(new URL("workspace.cdx.json", output), serialized + "\n");
 console.info(
   `Generated CycloneDX 1.6 inventory for ${references.size} resolved workspace and dependency components.`,
 );
