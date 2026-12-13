@@ -1,5 +1,6 @@
 "use client";
 
+import { followGuestLinks } from "./guest-links";
 import { useEffect, useId, useRef, useState } from "react";
 import type { InventoryCard } from "../../content/homelab";
 
@@ -19,36 +20,10 @@ export function InventoryCards({
   const id = useId();
   const grid = useRef<HTMLDivElement>(null);
   const [machine, setMachine] = useState("");
-  useEffect(() => {
-    function followInventoryLink() {
-      const hash = window.location.hash;
-      if (hash.startsWith("#inventory-"))
-        showMachine(hash.slice("#inventory-".length), false);
-    }
-    function repeatInventoryLink(event: MouseEvent) {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.target instanceof Element)
-      )
-        return;
-      const link = event.target.closest<HTMLAnchorElement>(
-        'a[href^="#inventory-"]',
-      );
-      if (link?.hash === window.location.hash) followInventoryLink();
-    }
-    followInventoryLink();
-    window.addEventListener("hashchange", followInventoryLink);
-    document.addEventListener("click", repeatInventoryLink);
-    return () => {
-      window.removeEventListener("hashchange", followInventoryLink);
-      document.removeEventListener("click", repeatInventoryLink);
-    };
-  }, []);
+  useEffect(
+    () => followGuestLinks("inventory", (guest) => showMachine(guest, false)),
+    [],
+  );
 
   return (
     <div className="inventory">

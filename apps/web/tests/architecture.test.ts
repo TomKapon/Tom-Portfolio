@@ -104,6 +104,7 @@ import {
   homeNetwork,
   homeWide,
   homeNarrow,
+  serviceRoutes,
   servicesLayout,
   servicesNarrow,
   serviceView,
@@ -268,4 +269,17 @@ describe("focused playback layouts", () => {
       }
     }
   });
+});
+
+it("binds mobile and desktop service routes to dependency identities across reordering", () => {
+  const reordered = [...serviceView.edges].reverse();
+  expect(serviceRoutes(reordered)).toEqual(
+    [...servicesLayout.routes].reverse(),
+  );
+  expect(serviceRoutes(reordered, true)).toEqual(
+    [...servicesNarrow.routes].reverse(),
+  );
+  expect(() => serviceRoutes([{ from: "unknown", to: "missing" }])).toThrow(
+    "Missing service dependency path",
+  );
 });

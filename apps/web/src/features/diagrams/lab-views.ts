@@ -4,7 +4,7 @@ import {
   serviceDependencies,
 } from "../../content/homelab";
 import { flowStep, horizontalBox } from "./model";
-import type { Diagram, DiagramLayout, Entity } from "./model";
+import type { Diagram, DiagramLayout, Entity, Point } from "./model";
 
 const [, router, , , host] = physicalInventory;
 
@@ -280,6 +280,44 @@ export const serviceView: Diagram = {
   ],
 };
 
+const paths: Readonly<Record<string, readonly Point[]>> = {
+  "guacamole:guacd": [
+    [150, 112],
+    [150, 155],
+    [98, 155],
+    [98, 182],
+  ],
+  "guacamole:guacamole-db": [
+    [225, 112],
+    [225, 155],
+    [267, 155],
+    [267, 182],
+  ],
+  "auth-server:auth-db": [
+    [459, 112],
+    [459, 155],
+    [507, 155],
+    [507, 182],
+  ],
+  "auth-worker:auth-db": [
+    [629, 112],
+    [629, 155],
+    [585, 155],
+    [585, 182],
+  ],
+};
+export function serviceRoutes(
+  edges: Diagram["edges"],
+  narrow = false,
+): DiagramLayout["routes"] {
+  return edges.map(({ from, to }) => {
+    const route = paths[from + ":" + to];
+    if (!route) throw new Error("Missing service dependency path");
+    return narrow && serviceEntities[from].guestId === "deployment"
+      ? route.map(([x, y]): Point => [x - 360, y + 260])
+      : route;
+  });
+}
 export const servicesLayout: DiagramLayout = {
   width: 730,
   height: 270,
@@ -309,32 +347,7 @@ export const servicesLayout: DiagramLayout = {
     "auth-worker": horizontalBox(550, 49, 157, 63),
     "auth-db": horizontalBox(465, 182, 165, 62),
   },
-  routes: [
-    [
-      [150, 112],
-      [150, 155],
-      [98, 155],
-      [98, 182],
-    ],
-    [
-      [225, 112],
-      [225, 155],
-      [267, 155],
-      [267, 182],
-    ],
-    [
-      [459, 112],
-      [459, 155],
-      [507, 155],
-      [507, 182],
-    ],
-    [
-      [629, 112],
-      [629, 155],
-      [585, 155],
-      [585, 182],
-    ],
-  ],
+  routes: serviceRoutes(serviceView.edges),
 };
 
 export const servicesNarrow: DiagramLayout = {
@@ -360,9 +373,5 @@ export const servicesNarrow: DiagramLayout = {
         : box,
     ]),
   ),
-  routes: servicesLayout.routes.map((route, index) =>
-    serviceEntities[serviceView.edges[index].from].guestId === "deployment"
-      ? route.map(([x, y]) => [x - 360, y + 260])
-      : route,
-  ),
+  routes: serviceRoutes(serviceView.edges, true),
 };
