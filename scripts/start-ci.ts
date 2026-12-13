@@ -1,3 +1,4 @@
+import { privacyCanary } from "./public-boundary.ts";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -26,7 +27,7 @@ const children = [
         ...process.env,
         RESEND_API_KEY: process.argv.includes("--mock-mail") ? "fake-key" : "",
         CONTACT_FROM_EMAIL: "mock@example.org",
-        CONTACT_TO_EMAIL: "private-audit-canary@example.org",
+        CONTACT_TO_EMAIL: privacyCanary + "@example.org",
         VERCEL_ENV: "",
       },
     },

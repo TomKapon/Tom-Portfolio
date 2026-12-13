@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  privacyCanary,
   assertPublic,
   assertPublicPayload,
   assertPngMetadata,
@@ -14,7 +15,7 @@ it("rejects inventory markers without echoing the match", () => {
     "vmbr99",
     "vtnet99",
     "192.168.99.99",
-    "private-audit-canary",
+    privacyCanary,
   ]) {
     expect(() => assertPublic(marker, "sample")).toThrowError(
       /^Review the publication boundary in sample$/,

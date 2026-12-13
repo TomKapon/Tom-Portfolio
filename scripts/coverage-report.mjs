@@ -1,5 +1,15 @@
-import { readFileSync } from "node:fs";
-import { relative } from "node:path";
+import { assertPublic } from "./public-boundary.ts";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+for (const entry of readdirSync("coverage", {
+  recursive: true,
+  withFileTypes: true,
+})) {
+  if (!entry.isFile()) continue;
+  const path = join(entry.parentPath, entry.name);
+  assertPublic(readFileSync(path, "utf8"), path);
+}
 
 const report = JSON.parse(
   readFileSync("coverage/expanded/coverage-summary.json", "utf8"),
