@@ -12,6 +12,8 @@ export type ReleasePlan = {
 };
 
 export type ReleaseOperations = {
+  requireMain(revision: string): Promise<void>;
+  verifyCandidate(app: Application, deployment: Deployment): Promise<void>;
   current(app: Application): Promise<Deployment>;
   stage(app: Application, revision: string): Promise<Deployment>;
   verifyStaged(plan: ReleasePlan): Promise<void>;
@@ -28,6 +30,7 @@ async function requireCurrent(
   expected: Deployment,
 ) {
   const live = await operations.current(app);
+  assert.equal(live.origin, expected.origin, `${app} immutable origin`);
   assert.equal(live.id, expected.id, `${app} public deployment ID`);
   assert.equal(live.revision, expected.revision, `${app} public revision`);
 }
@@ -54,10 +57,10 @@ export async function prepareRelease(
     operations.report("current", app, previous[app]);
     await operations.verifyAutomaticAssignmentDisabled(app);
   }
-  const staged = {
-    api: await operations.stage("api", revision),
-    web: await operations.stage("web", revision),
-  };
+  await operations.requireMain(revision);
+  const api = await operations.stage("api", revision);
+  await operations.requireMain(revision);
+  const staged = { api, web: await operations.stage("web", revision) };
   for (const app of applications) {
     assert.equal(staged[app].revision, revision, `${app} staged revision`);
     assert.notEqual(
@@ -72,30 +75,41 @@ export async function prepareRelease(
   return plan;
 }
 
+// Check the API last. These are separate provider reads, so an operator lock is still necessary.
+async function requirePair(
+  operations: ReleaseOperations,
+  expected: Pair<Deployment>,
+) {
+  for (const app of ["web", "api"] as const) {
+    await operations.verifyAutomaticAssignmentDisabled(app);
+    await requireCurrent(operations, app, expected[app]);
+  }
+}
+
 export async function publishRelease(
   operations: ReleaseOperations,
   plan: ReleasePlan,
 ) {
-  for (const app of applications) {
-    await requireCurrent(operations, app, plan.previous[app]);
-    await operations.verifyAutomaticAssignmentDisabled(app);
-  }
-  await operations.promote("api", plan.staged.api);
-  await requireCurrent(operations, "api", plan.staged.api);
-  await operations.verifyAutomaticAssignmentDisabled("api");
+  const { previous, staged, revision } = plan;
+  await operations.verifyCandidate("api", staged.api);
+  await operations.requireMain(revision);
+  await requirePair(operations, previous);
+  await operations.promote("api", staged.api);
+
+  const interim = { api: staged.api, web: previous.web };
+  await requirePair(operations, interim);
   await operations.verifyPublic("api", false);
 
-  await requireCurrent(operations, "web", plan.previous.web);
-  await operations.verifyAutomaticAssignmentDisabled("web");
-  await operations.promote("web", plan.staged.web);
-  await requireCurrent(operations, "web", plan.staged.web);
-  await operations.verifyAutomaticAssignmentDisabled("web");
-  await operations.verifyPublic("web", false);
+  await operations.verifyCandidate("web", staged.web);
+  await operations.requireMain(revision);
+  await operations.verifyPublic("api", false);
+  await requirePair(operations, interim);
+  await operations.promote("web", staged.web);
 
-  for (const app of applications) {
-    await requireCurrent(operations, app, plan.staged[app]);
-    operations.report("public", app, plan.staged[app]);
-  }
+  await requirePair(operations, staged);
+  await operations.verifyPublic("web", false);
+  await requirePair(operations, staged);
+  for (const app of applications) operations.report("public", app, staged[app]);
 }
 
 export async function recoverRelease(
@@ -120,6 +134,10 @@ export async function recoverRelease(
           plan.staged[app].id,
           `Unexpected public ${app} deployment`,
         );
+        assert.equal(live.revision, plan.staged[app].revision);
+        assert.equal(live.origin, plan.staged[app].origin);
+        if (app === "api")
+          await requireCurrent(operations, "web", plan.previous.web);
         await operations.rollback(app, plan.previous[app]);
       }
       await requireCurrent(operations, app, plan.previous[app]);

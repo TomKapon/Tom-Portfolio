@@ -23,6 +23,10 @@ function fixture(initial = previous) {
   const live = { ...initial };
   const calls: string[] = [];
   const operations = {
+    requireMain: vi.fn<ReleaseOperations["requireMain"]>(async () => {}),
+    verifyCandidate: vi.fn<ReleaseOperations["verifyCandidate"]>(
+      async () => {},
+    ),
     current: vi.fn<ReleaseOperations["current"]>(async (app) => live[app]),
     stage: vi.fn<ReleaseOperations["stage"]>(async (app) => {
       calls.push(`stage:${app}`);
@@ -64,6 +68,7 @@ describe("production release", () => {
       "stage:web",
       "verify-staged",
       "promote:api",
+      "verify-public:api",
       "verify-public:api",
       "promote:web",
       "verify-public:web",
@@ -170,6 +175,7 @@ describe("production release", () => {
     const { operations, live, calls } = fixture();
     operations.verifyPublic
       .mockResolvedValueOnce()
+      .mockResolvedValueOnce()
       .mockRejectedValueOnce(new Error("canonical mismatch"));
     await expect(publishRelease(operations, journal)).rejects.toThrow(
       "canonical mismatch",
@@ -234,4 +240,79 @@ describe("production release", () => {
     expect(operations.promote.mock.calls).toEqual([["api", staged.api]]);
     expect(live).toEqual(previous);
   });
+});
+
+it.each([
+  "alias",
+  "revision",
+  "assignment",
+  "compatibility",
+  "web alias",
+  "main",
+])(
+  "halts before web promotion on %s drift after the API probe",
+  async (drift) => {
+    const { operations, live } = fixture();
+    operations.verifyPublic.mockImplementationOnce(async () => {
+      switch (drift) {
+        case "alias":
+          live.api = previous.api;
+          break;
+        case "revision":
+          live.api = { ...staged.api, revision: "other" };
+          break;
+        case "web alias":
+          live.web = { ...previous.web, id: "unrelated" };
+          break;
+        case "assignment":
+          operations.verifyAutomaticAssignmentDisabled.mockImplementation(
+            async (app) => {
+              if (app === "api") throw new Error("assignment enabled");
+            },
+          );
+          break;
+        case "compatibility":
+          operations.verifyPublic.mockRejectedValueOnce(
+            new Error("catalogue changed"),
+          );
+          break;
+        case "main":
+          operations.requireMain.mockRejectedValueOnce(new Error("new tip"));
+      }
+    });
+    await expect(publishRelease(operations, journal)).rejects.toThrow();
+    expect(operations.promote.mock.calls).toEqual([["api", staged.api]]);
+  },
+);
+it("stops a stale dispatch before staging and still allows recovery", async () => {
+  const { operations, live } = fixture();
+  operations.requireMain.mockRejectedValue(new Error("stale"));
+  await expect(prepareRelease(operations, revision)).rejects.toThrow("stale");
+  expect(operations.stage).not.toHaveBeenCalled();
+  live.api = staged.api;
+  await recoverRelease(operations, journal);
+  expect(live).toEqual(previous);
+});
+it("refuses to report success if an alias moves during the final smoke check", async () => {
+  const { operations, live } = fixture();
+  operations.verifyPublic.mockImplementation(async (app) => {
+    if (app === "web") live.api = { ...staged.api, id: "other" };
+  });
+  await expect(publishRelease(operations, journal)).rejects.toThrow(
+    "public deployment ID",
+  );
+  expect(operations.report).not.toHaveBeenCalled();
+});
+it("stops an interrupted recovery if the restored web alias moves before API rollback", async () => {
+  const { operations, live } = fixture(staged);
+  operations.current.mockImplementation(async (app) => {
+    if (app === "api" && live.web === previous.web)
+      live.web = { ...previous.web, id: "unrelated" };
+    return live[app];
+  });
+  await expect(recoverRelease(operations, journal)).rejects.toThrow(
+    "web public deployment ID",
+  );
+  expect(operations.rollback.mock.calls).toEqual([["web", previous.web]]);
+  expect(operations.report).toHaveBeenCalledWith("recovery-incomplete");
 });

@@ -140,7 +140,7 @@ async function inspectDeployment(
       (value.projectId ?? value.project?.id) === targets[app].id &&
       value.target === "production" &&
       value.readyState === "READY" &&
-      (!value.ownerId || value.ownerId === team),
+      value.ownerId === team,
     `Deployment ${id} must be READY in the intended production project`,
   );
   if (expectedRun) {
@@ -309,6 +309,30 @@ function bypass(app: Application) {
 
 const operations: ReleaseOperations = {
   current,
+  async requireMain(sha) {
+    const ref = "refs/heads/main";
+    const output = execFileSync(
+      "git",
+      [
+        "-c",
+        "credential.helper=",
+        "-c",
+        "http.followRedirects=false",
+        "ls-remote",
+        "--exit-code",
+        "--refs",
+        "https://github.com/TomKapon/Tom-Portfolio.git",
+        ref,
+      ],
+      { encoding: "utf8", timeout: 15_000 },
+    );
+    assert.equal(
+      output.trim(),
+      sha + "\t" + ref,
+      "Workflow revision is no longer the main tip",
+    );
+  },
+  verifyCandidate: requireDeployment,
   stage,
   async verifyStaged(plan) {
     const previous = await checkReleaseApi(publicApi);
@@ -322,7 +346,6 @@ const operations: ReleaseOperations = {
     report("compatible");
   },
   async promote(app, deployment) {
-    await requireDeployment(app, deployment);
     runVercel(
       app,
       ["promote", deployment.id, "--yes", "--timeout", "2m"],
