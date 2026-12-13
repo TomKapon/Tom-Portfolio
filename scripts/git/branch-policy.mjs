@@ -9,6 +9,13 @@ export const isTopic = (value) =>
   typeof value === "string" &&
   /^(feat|fix|security|chore|docs|sync)\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 
+// Only GitHub's read-only PR evaluator can establish the accompanying bot identity.
+export const isDependencyBranch = (value) =>
+  typeof value === "string" &&
+  /^dependabot\/npm_and_yarn\/development\/(?:[a-z0-9][a-z0-9_-]*\/)?[a-z0-9][a-z0-9_-]*-\d+\.\d+\.\d+$/.test(
+    value,
+  );
+
 export class PolicyError extends Error {}
 
 export function requirePolicy(condition, message) {
@@ -146,7 +153,11 @@ export async function evaluatePolicy(snapshot, graph) {
     );
     return "synchronization";
   }
-  requirePolicy(isTopic(source), "Use an approved temporary branch name.");
+  requirePolicy(
+    isTopic(source) ||
+      (isDependencyBranch(source) && snapshot.verifiedDependency === true),
+    "Use an approved temporary branch name.",
+  );
   if (source.startsWith("sync/")) {
     requirePolicy(
       !(await contains(main, development)),

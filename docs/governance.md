@@ -10,6 +10,10 @@ The pinned checkout uses GitHub's workflow SHA and the evaluator verifies that r
 
 The evaluator compares repository IDs, current source and destination tips, both protected tips and the two parents of GitHub's test merge. It rereads the snapshot after evaluating it. A missing object, stale merge ref, invalid response or failed ancestry check fails closed. A synchronization topic must match the exact Git merge tree of the current protected tips. A conflicting or otherwise exceptional repair needs a separately reviewed recovery plan under the existing protections. There is no PR-number or legacy-branch exemption.
 
+For npm updates targeting development, the evaluator also accepts a single GitHub-verified Dependabot commit directly on the current development tip. It checks the numeric bot identity, account type and login for the PR and commit author, the GitHub committer, the repository IDs and a narrow npm branch pattern. Only modifications to known workspace manifests and the lockfile are eligible. Ordinary ancestry and current synthetic merge checks still apply. Review the dependency diff and CI results separately. Local topic and push rules are unchanged.
+
+When GitHub prevents `pull_request_target` from starting, use the next protected push audit or run **Branch policy audit** manually from the current protected development ref. Inspect the exact head, base, main and test merge recorded for each PR. A startup failure supplies no policy result. Never run the candidate branch as trusted code or supply secrets to investigate it.
+
 ### From advisory to required
 
 The advisory check belongs to the trusted workflow's revision on `pull_request_target`. It remains advisory. That alone does not register an authoritative result on a candidate test merge. Requiring an Actions check by its name also does not establish which workflow wrote it. This personal public repository cannot use an organization ruleset with mandatory workflows or private-repository push path restrictions.

@@ -282,3 +282,73 @@ test("fails closed if a commit is malformed, is not a commit, or remains missing
     /object unavailable/,
   );
 });
+
+function dependency() {
+  const { pr, reader, tips } = fixture();
+  const user = { login: "dependabot[bot]", id: 49699333, type: "Bot" };
+  Object.assign(pr, { user, commits: 1, changed_files: 2 });
+  pr.head.ref = "dependabot/npm_and_yarn/development/playwright/test-1.65.2";
+  tips[pr.head.ref] = feature;
+  const head = {
+    sha: feature,
+    author: { ...user },
+    committer: { login: "web-flow" },
+    commit: { verification: { verified: true } },
+    parents: [{ sha: development }],
+    files: ["package.json", "pnpm-lock.yaml"].map((filename) => ({
+      filename,
+      status: "modified",
+    })),
+  };
+  reader.dependencyCommit = async () => structuredClone(head);
+  return { pr, reader, head, tips };
+}
+test("accepts verified Dependabot metadata through the same protected-ref evaluation", async () => {
+  const { reader } = dependency();
+  const result = await verifyPull(reader, 42, 100, integratedGraph);
+  assert.equal(result.direction, "integration");
+  assert.equal(result.testMerge, merge);
+});
+for (const [label, mutate] of [
+  ["spoofed branch", ({ pr }) => (pr.user.login = "other")],
+  ["spoofed login", ({ pr }) => pr.user.id++],
+  ["human actor", ({ pr }) => (pr.user.type = "User")],
+  ["wrong target", ({ pr }) => (pr.base.ref = "main")],
+  ["fork", ({ pr }) => pr.head.repo.id++],
+  [
+    "unverified commit",
+    ({ head }) => (head.commit.verification.verified = false),
+  ],
+  ["changed head author", ({ head }) => head.author.id++],
+  ["old parent", ({ head }) => (head.parents[0].sha = main)],
+  ["extra commits", ({ pr }) => pr.commits++],
+  [
+    "workflow edit",
+    ({ head }) => (head.files[0].filename = ".github/workflows/ci.yml"),
+  ],
+  ["missing files", ({ pr }) => pr.changed_files++],
+  ["stale source", ({ pr, tips }) => (tips[pr.head.ref] = main)],
+  [
+    "wrong synthetic merge",
+    ({ reader }) =>
+      (reader.commit = async () => ({
+        sha: merge,
+        parents: [{ sha: main }, { sha: feature }],
+      })),
+  ],
+]) {
+  test("rejects dependency PR with " + label, async () => {
+    const current = dependency();
+    mutate(current);
+    await assert.rejects(verifyPull(current.reader, 42, 100, integratedGraph));
+  });
+}
+test("rechecks bot authorship after graph verification", async () => {
+  const { pr, reader } = dependency();
+  const commit = reader.commit;
+  reader.commit = async () => {
+    pr.user.id++;
+    return commit();
+  };
+  await assert.rejects(verifyPull(reader, 42, 100, integratedGraph));
+});
