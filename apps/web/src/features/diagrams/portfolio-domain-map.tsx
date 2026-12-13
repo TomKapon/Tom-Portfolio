@@ -15,9 +15,9 @@ export function PortfolioDomainMap() {
     >
       <h2 id="domain-hosting-title">Domain and hosting</h2>
       <p className="domain-introduction">
-        AWS Route 53 Domains manages the domain registration. Cloudflare
-        provides authoritative DNS and proxies web requests to Vercel, which
-        hosts the portfolio.
+        AWS Route 53 Domains manages the domain registration. Cloudflare answers
+        DNS queries. Both names resolve to Vercel, which hosts the site at www
+        and redirects the apex with HTTP 308.
       </p>
       <DiagramFigure
         diagram={portfolioDomain}
@@ -41,18 +41,20 @@ export function PortfolioDomainMap() {
             </dd>
           </div>
           <div>
-            <dt>A record</dt>
+            <dt>A answers</dt>
             <dd>
+              <code>{domainConfiguration.apex}</code>
               <code>{domainConfiguration.hostname}</code>
               <span>
-                Points to <code>{domainConfiguration.address}</code>
+                Resolve to <code>{domainConfiguration.address}</code>
               </span>
             </dd>
           </div>
           <div>
-            <dt>Proxy and TTL</dt>
+            <dt>DNS-only routing</dt>
             <dd>
-              {domainConfiguration.proxyStatus} · {domainConfiguration.ttl} TTL
+              Inferred from DNS answers and Vercel domain settings on{" "}
+              {domainConfiguration.checked}.
             </dd>
           </div>
         </dl>

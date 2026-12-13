@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter @portfolio/web --filter @portfolio/api dev",
-    "build": "pnpm --filter @portfolio/web build && pnpm --filter @portfolio/api build",
+    "build": "pnpm --filter @portfolio/web build && pnpm --filter @portfolio/api build && node scripts/check-public-build.ts",
     "lint": "eslint . --max-warnings=0 && node scripts/pipeline.ts --check",
     "typecheck": "pnpm --filter @portfolio/web typecheck && tsc --noEmit && tsc --project apps/api/tsconfig.json --noEmit",
     "test": "vitest run",
@@ -21,6 +21,7 @@
     "security:dependencies": "pnpm audit --audit-level high",
     "test:integration": "vitest run --project api",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:expanded": "vitest run --config vitest.expanded.config.ts --coverage && node scripts/coverage-report.mjs",
     "test:e2e": "playwright test --config=playwright.config.ts",
     "test:visual": "bash scripts/visual.sh",
     "test:a11y": "playwright test --config=playwright.a11y.config.ts",

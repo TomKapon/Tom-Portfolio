@@ -15,7 +15,8 @@
         "test:unit",
         "test:component",
         "test:integration",
-        "test:coverage"
+        "test:coverage",
+        "test:coverage:expanded"
       ],
       "workspace": true
     },

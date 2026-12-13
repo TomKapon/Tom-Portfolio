@@ -38,7 +38,7 @@ describe("interactive topology", () => {
     render(<DiagramControls diagram={detailed} layout={detailedLayout} />);
     const finder = screen.getByRole("combobox", { name: "Find a component" });
     const firewall = screen.getByRole("button", {
-      name: /^OPNsense VM 104/,
+      name: /^OPNsense VM/,
     });
     await user.selectOptions(finder, "firewall");
     expect(firewall).toHaveAttribute("aria-pressed", "true");
@@ -57,14 +57,14 @@ describe("interactive topology", () => {
       name: "Scrollable Proxmox topology",
     });
     const firewall = within(topology).getByRole("button", {
-      name: /^OPNsense VM 104/,
+      name: /^OPNsense VM/,
     });
     expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
     firewall.focus();
     await user.keyboard(" ");
     expect(firewall).toHaveAttribute("aria-pressed", "true");
     expect(
-      within(topology).getByRole("button", { name: /^vmbr1 / }),
+      within(topology).getByRole("button", { name: /^Production bridge / }),
     ).toHaveAttribute("data-adjacent", "true");
     expect(
       screen.getByText(/All four interfaces belong to this VM/),
@@ -217,7 +217,7 @@ describe("illustrative flow controls", () => {
     );
     expect(
       screen.getByRole("link", { name: "View machine services" }),
-    ).toHaveAttribute("href", "#inventory-vm-101");
+    ).toHaveAttribute("href", "#inventory-development");
     const select = screen.getByLabelText("Find a component");
     const node = container.querySelector(
       '.diagram-scroll [data-node-id="deployment"]',
@@ -228,7 +228,7 @@ describe("illustrative flow controls", () => {
       new DOMRect(10, 10, 200, 100),
     ] as unknown as DOMRectList);
     node.scrollIntoView = vi.fn();
-    window.history.replaceState(null, "", "#topology-vm-102");
+    window.history.replaceState(null, "", "#topology-deployment");
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect(select).toHaveValue("deployment");
     expect(node).toHaveFocus();

@@ -1,10 +1,11 @@
 "use client";
 
+import { followGuestLinks } from "./guest-links";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Expand, Pause, Play, RotateCcw, X } from "lucide-react";
 import { DiagramPlot } from "./diagram-plot";
 import { focusFlowViews } from "./flow-focus";
-import type { Diagram, DiagramLayout } from "./model";
+import { relationLabels, type Diagram, type DiagramLayout } from "./model";
 
 export function DiagramControls({
   diagram,
@@ -108,10 +109,7 @@ export function DiagramControls({
 
   useEffect(() => {
     if (!inventoryLinks) return;
-    function locateGuest() {
-      const hash = window.location.hash;
-      if (!hash.startsWith("#topology-")) return;
-      const guestId = hash.slice("#topology-".length);
+    return followGuestLinks("topology", (guestId) => {
       const match = Object.entries(diagram.entities).find(
         ([, entity]) => entity.guestId === guestId,
       );
@@ -136,30 +134,7 @@ export function DiagramControls({
         selector?.focus({ preventScroll: true });
         selector?.scrollIntoView({ block: "center", behavior: "instant" });
       }
-    }
-    function repeatGuestLink(event: MouseEvent) {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.target instanceof Element)
-      )
-        return;
-      const link = event.target.closest<HTMLAnchorElement>(
-        'a[href^="#topology-"]',
-      );
-      if (link?.hash === window.location.hash) locateGuest();
-    }
-    locateGuest();
-    window.addEventListener("hashchange", locateGuest);
-    document.addEventListener("click", repeatGuestLink);
-    return () => {
-      window.removeEventListener("hashchange", locateGuest);
-      document.removeEventListener("click", repeatGuestLink);
-    };
+    });
   }, [diagram.entities, focusId, inventoryLinks]);
 
   function toggleNode(id: string) {
@@ -318,7 +293,8 @@ export function DiagramControls({
                 return (
                   <li key={edge.from + "-" + edge.to}>
                     {diagram.entities[other].label}
-                    {edge.label ? " · " + edge.label : ""}
+                    {edge.label ? " · " + edge.label : ""} ·{" "}
+                    {relationLabels[edge.relation ?? "verified"]}
                   </li>
                 );
               })}
@@ -370,7 +346,6 @@ export function DiagramControls({
             {Object.entries(diagram.entities).map(([key, item]) => (
               <option key={key} value={key}>
                 {item.label}
-                {item.guestId ? ` · ${item.guestId}` : ""}
               </option>
             ))}
           </select>

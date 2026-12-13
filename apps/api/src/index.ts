@@ -1,7 +1,7 @@
 import express from "express";
 import type { ErrorRequestHandler, RequestHandler, Response } from "express";
 import helmet from "helmet";
-import { findProject, getProjects } from "@portfolio/content";
+import { getProjects } from "@portfolio/content";
 import { catalogueQuery, emptyQuery, slugSchema } from "./schemas.ts";
 
 interface AppDependencies {
@@ -148,7 +148,7 @@ export function createApp({
         );
         return;
       }
-      const project = findProject(slug.data);
+      const project = listProjects().find((item) => item.slug === slug.data);
       if (!project) {
         sendError(response, 404, "not_found", "Project not found.");
         return;

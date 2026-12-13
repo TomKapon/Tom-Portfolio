@@ -42,7 +42,7 @@ test("keeps the mobile expanded diagram accessible after selection", async ({
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /^OPNsense VM 104/ })
+    .getByRole("button", { name: /^OPNsense VM/ })
     .click();
   const result = await new AxeBuilder({ page })
     .withTags([

@@ -6,6 +6,7 @@ import {
   isExactSync,
   isSha,
   isTopic,
+  isDependencyBranch,
   protectedBranches,
   PolicyError,
   requirePolicy,
@@ -16,7 +17,57 @@ const defaultBranch = "development";
 const allowedRoots = protectedBranches.map((name) => `refs/heads/${name}`);
 const isPullNumber = (number) => Number.isSafeInteger(number) && number > 0;
 const isBranch = (branch) =>
-  protectedBranches.includes(branch) || isTopic(branch);
+  protectedBranches.includes(branch) ||
+  isTopic(branch) ||
+  isDependencyBranch(branch);
+
+function dependabot(user) {
+  return (
+    user?.login === "dependabot[bot]" &&
+    user.id === 49699333 &&
+    user.type === "Bot"
+  );
+}
+
+async function verifiedDependency(reader, pr, development) {
+  if (!isDependencyBranch(pr.head.ref)) return false;
+  requirePolicy(
+    pr.base.ref === "development" &&
+      dependabot(pr.user) &&
+      pr.commits === 1 &&
+      isSha(pr.head.sha),
+    "Expected a Dependabot PR to development with one signed update.",
+  );
+  const head = await reader.dependencyCommit(pr.head.sha);
+  requirePolicy(
+    head?.sha === pr.head.sha &&
+      dependabot(head.author) &&
+      head.committer?.login === "web-flow" &&
+      head.commit?.verification?.verified === true &&
+      Array.isArray(head.parents) &&
+      head.parents.length === 1 &&
+      head.parents[0]?.sha === development,
+    "Invalid Dependabot head identity or parent.",
+  );
+  const allowed = new Set([
+    "package.json",
+    "apps/web/package.json",
+    "apps/api/package.json",
+    "packages/content/package.json",
+    "pnpm-lock.yaml",
+  ]);
+  requirePolicy(
+    Array.isArray(head.files) &&
+      head.files.length === pr.changed_files &&
+      head.files.length > 0 &&
+      head.files.every(
+        (file) => file?.status === "modified" && allowed.has(file.filename),
+      ) &&
+      head.files.some((file) => file.filename === "pnpm-lock.yaml"),
+    "Unexpected dependency update files.",
+  );
+  return true;
+}
 
 export function selectPullRequest(env, event, checkedOut) {
   const repositoryId = Number(env.GITHUB_REPOSITORY_ID);
@@ -125,6 +176,10 @@ export function githubReader(token) {
       );
       return result.object.sha;
     },
+    dependencyCommit(sha) {
+      requirePolicy(isSha(sha), "Invalid dependency commit.");
+      return get(`/commits/${sha}`);
+    },
     commit(sha) {
       requirePolicy(isSha(sha), "Missing current GitHub test merge commit.");
       return get(`/git/commits/${sha}`);
@@ -191,6 +246,7 @@ export async function verifyPull(
           : await reader.tip(pr.head.ref);
     return {
       repositoryId,
+      verifiedDependency: await verifiedDependency(reader, pr, development),
       headRepositoryId: pr.head.repo.id,
       baseRepositoryId: pr.base.repo.id,
       source: pr.head.ref,

@@ -8,16 +8,16 @@ export { auditedOn, inventory } from "../../content/homelab";
 function guestEntity(id: string, kind: Entity["kind"]): Entity {
   const guest = guests.find((item) => item.id === id);
   if (!guest) throw new Error(`Missing homelab guest ${id}.`);
-  const number = id.slice(3);
+
   return {
     label: guest.name,
     kind,
     guestId: id,
-    subtitle: `${guest.type === "LXC" ? "CT" : guest.type} ${number} · ${guest.os}`,
+    subtitle: `${guest.type} · ${guest.os}`,
     detail:
-      id === "vm-104"
-        ? `All four interfaces belong to this VM. ${guest.os} · ${guest.bridges.join(" · ")}`
-        : `${guest.os} · ${guest.bridges.join(" · ")}`,
+      id === "gateway"
+        ? `All four interfaces belong to this VM. ${guest.os} · ${guest.zones.map((zone) => bridges[zone]).join(" · ")}`
+        : `${guest.os} · ${guest.zones.map((zone) => bridges[zone]).join(" · ")}`,
   };
 }
 
@@ -104,7 +104,7 @@ export const overview: Diagram = {
           "firewall",
         ]),
         flowStep(
-          "If the configured rules allow it, OPNsense sends it out over vmbr0.",
+          "If the configured rules allow it, OPNsense sends it out over the home bridge.",
           ["firewall", "bridge"],
         ),
         flowStep("The home router is the upstream gateway.", [
@@ -125,6 +125,7 @@ export const overview: Diagram = {
       from: "mikrotik",
       to: "bridge",
       label: "One physical uplink",
+      relation: "inferred",
       direction: "none",
     },
     {
@@ -445,7 +446,7 @@ export const overviewNarrow: DiagramLayout = {
 export const detailed: Diagram = {
   title: "Proxmox topology",
   description:
-    "One physical uplink reaches vmbr0. Management and Plex share that bridge with the OPNsense WAN interface. The other OPNsense interfaces connect production, DMZ and staging. The topology shows all nine guests.",
+    "One physical uplink reaches the home bridge. Management and Plex share that bridge with the OPNsense WAN interface. The other OPNsense interfaces connect production, DMZ and staging. The topology shows all nine guests.",
   entities: {
     fiber: {
       label: "Internet / fiber",
@@ -473,13 +474,13 @@ export const detailed: Diagram = {
       detail: "The access point serves the home network.",
     },
     laptop: {
-      label: "CachyOS workstation",
+      label: "Linux workstation",
       subtitle: "Administration",
       kind: "terminal",
       detail: "My administration workstation is part of the home network.",
     },
     bridge: {
-      label: "vmbr0",
+      label: "Home bridge",
       subtitle: "Management · Plex · WAN",
       kind: "switch",
       detail:
@@ -491,42 +492,42 @@ export const detailed: Diagram = {
       kind: "server",
       detail: "The host’s management plane is on the home LAN bridge.",
     },
-    plex: guestEntity("ct-115", "server"),
+    plex: guestEntity("media", "server"),
     wan: {
-      label: bridges.vmbr0.nic,
-      subtitle: "OPNsense VM 104",
+      label: "WAN",
+      subtitle: "OPNsense VM",
       kind: "router",
       detail: "OPNsense attaches its WAN interface to the home LAN bridge.",
     },
-    firewall: guestEntity("vm-104", "firewall"),
+    firewall: guestEntity("gateway", "firewall"),
     production: {
-      label: "vmbr1",
-      subtitle: bridges.vmbr1.label,
+      label: "Production bridge",
+      subtitle: "Internal",
       kind: "zone",
       detail:
         "Five virtual machines provide deployment, development, practice, application and monitoring environments.",
     },
     dmz: {
-      label: "vmbr2DMZ",
-      subtitle: bridges.vmbr2DMZ.label,
+      label: "DMZ bridge",
+      subtitle: "Reverse proxy",
       kind: "zone",
       detail:
         "The DMZ contains an Ubuntu reverse proxy with Traefik, cloudflared and Node Exporter.",
     },
     staging: {
-      label: "vmbr3",
-      subtitle: bridges.vmbr3.label,
+      label: "Staging bridge",
+      subtitle: "Internal",
       kind: "zone",
       detail:
         "A dedicated RHEL workload is attached to its own routed virtual network.",
     },
-    deployment: guestEntity("vm-102", "server"),
-    development: guestEntity("vm-101", "server"),
-    practice: guestEntity("vm-105", "terminal"),
-    monitoring: guestEntity("vm-108", "monitor"),
-    services: guestEntity("vm-109", "database"),
-    proxy: guestEntity("vm-100", "server"),
-    rhel: guestEntity("vm-103", "terminal"),
+    deployment: guestEntity("deployment", "server"),
+    development: guestEntity("development", "server"),
+    practice: guestEntity("practice", "terminal"),
+    monitoring: guestEntity("monitoring", "monitor"),
+    services: guestEntity("applications", "database"),
+    proxy: guestEntity("proxy", "server"),
+    rhel: guestEntity("staging", "terminal"),
     cloudflare: {
       label: "Cloudflare",
       subtitle: "DNS / publishing",
@@ -552,22 +553,22 @@ export const detailed: Diagram = {
     {
       label: "Example production outbound route",
       steps: [
-        flowStep("Deployment Server traffic enters vmbr1.", [
+        flowStep("Deployment Server traffic enters the production bridge.", [
           "deployment",
           "production",
         ]),
         flowStep(
-          "Traffic reaches the OPNsense production attachment through vtnet1. Rules determine whether it is forwarded.",
+          "Traffic reaches the OPNsense production attachment. Rules determine whether it is forwarded.",
           ["production", "firewall"],
         ),
         flowStep(
           "For an allowed outbound request, the same VM uses its WAN interface.",
           ["firewall", "wan"],
         ),
-        flowStep("vtnet0 attaches to vmbr0 on the home LAN.", [
-          "wan",
-          "bridge",
-        ]),
+        flowStep(
+          "The WAN interface attaches to the home bridge on the home LAN.",
+          ["wan", "bridge"],
+        ),
       ],
     },
   ],
@@ -583,7 +584,7 @@ export const detailed: Diagram = {
       to: "switch",
       label: "Home cabling",
       kind: "physical-uplink",
-      relation: "conceptual",
+      relation: "uncertain",
       direction: "none",
     },
     {
@@ -591,7 +592,7 @@ export const detailed: Diagram = {
       to: "bridge",
       label: "Physical uplink",
       kind: "physical-uplink",
-      relation: "conceptual",
+      relation: "uncertain",
       direction: "none",
     },
     {
@@ -611,35 +612,35 @@ export const detailed: Diagram = {
     {
       from: "bridge",
       to: "wan",
-      label: bridges.vmbr0.nic + " · attachment",
+      label: "WAN attachment",
       kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "wan",
       to: "firewall",
-      label: "Interface on VM 104",
+      label: "WAN interface",
       kind: "hosting",
       direction: "none",
     },
     {
       from: "firewall",
       to: "production",
-      label: bridges.vmbr1.nic + " · attachment",
+      label: "Production link",
       kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "firewall",
       to: "dmz",
-      label: bridges.vmbr2DMZ.nic + " · attachment",
+      label: "DMZ link",
       kind: "virtual-attachment",
       direction: "none",
     },
     {
       from: "firewall",
       to: "staging",
-      label: bridges.vmbr3.nic + " · attachment",
+      label: "Staging link",
       kind: "virtual-attachment",
       direction: "none",
     },
@@ -696,7 +697,7 @@ export const detailed: Diagram = {
       from: "cloudflare",
       to: "proxy",
       label: "Publishing path",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "github",
@@ -1360,7 +1361,7 @@ export const detailedNarrow: DiagramLayout = {
 export const publishing: Diagram = {
   title: "Service publishing",
   description:
-    "Cloudflare handles public DNS and publishing. OPNsense forwards selected traffic to Traefik, and Authentik protects selected monitoring interfaces.",
+    "Two possible publishing paths use direct forwarding or a tunnel. The forwarding configuration was recorded. End-to-end reachability and identity coverage remain unverified.",
   entities: {
     cloudflare: {
       label: "Cloudflare",
@@ -1398,19 +1399,20 @@ export const publishing: Diagram = {
       label: "Traefik",
       subtitle: "DMZ reverse proxy",
       kind: "server",
-      detail: "The reverse proxy routes selected services.",
+      detail: "Traefik can route traffic to application services.",
     },
     apps: {
       label: "Selected applications",
       subtitle: "Internal services",
       kind: "server",
-      detail: "The reverse proxy publishes selected services.",
+      detail: "Example application destinations for the reverse proxy.",
     },
     identity: {
       label: "Authentik",
       subtitle: "Protected interfaces",
       kind: "identity",
-      detail: "Authentik controls access to selected interfaces.",
+      detail:
+        "Authentik can protect selected interfaces. The exact targets remain unverified.",
     },
   },
   flows: [
@@ -1418,7 +1420,7 @@ export const publishing: Diagram = {
       label: "WAN forwarding",
       steps: [
         flowStep(
-          "OPNsense forwards selected traffic to Traefik on the reverse proxy.",
+          "The recorded forwarding rule points to Traefik. This example does not establish public reachability.",
           ["firewall", "traefik"],
         ),
       ],
@@ -1435,44 +1437,44 @@ export const publishing: Diagram = {
       from: "cloudflare",
       to: "upstream",
       label: "Direct ingress",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "upstream",
       to: "firewall",
       label: "Router transit",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "firewall",
       to: "traefik",
-      label: "WAN forwarding",
+      label: "Configured rule",
       kind: "recorded-forwarding",
     },
     {
       from: "cloudflare",
       to: "tunnel",
       label: "Cloudflare Tunnel",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "tunnel",
       to: "traefik",
       label: "Reverse proxy handoff",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "traefik",
       to: "apps",
       label: "Service routing",
-      relation: "conceptual",
+      relation: "uncertain",
     },
     {
       from: "identity",
       to: "apps",
       label: "Selected monitoring access",
       kind: "identity",
-      relation: "conceptual",
+      relation: "uncertain",
       direction: "none",
     },
   ],

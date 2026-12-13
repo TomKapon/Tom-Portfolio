@@ -53,11 +53,10 @@ export default async function CaseStudyPage({ params }: Props) {
   if (!project) notFound();
 
   const caseStudy = caseStudies[project.slug];
-  const homelab = project.category === "infrastructure";
-  const delivery = project.category === "software";
-  const nextProject = findProject(
-    homelab ? "portfolio-ci-cd-testing" : "infrastructure-security-homelab",
-  )!;
+  const homelab = caseStudy.view === "homelab";
+  const delivery = caseStudy.view === "delivery";
+  const nextProject = findProject(caseStudy.next);
+  if (!nextProject) throw new Error("Missing related case study");
 
   return (
     <article className="shell interior">

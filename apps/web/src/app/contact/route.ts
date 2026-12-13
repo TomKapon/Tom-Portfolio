@@ -1,11 +1,11 @@
+import { maxContactBytes as maxBody } from "../../lib/contact";
+import { allowedOrigin, contactLimiter } from "./guard";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
-const recipient = "kapon.tom@protonmail.com";
-const maxBody = 12_000;
-const limits = new Map<string, { count: number; until: number }>();
+const throttle = contactLimiter();
 const emailPattern = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
 
 function reply(message: string, status: number) {
@@ -16,9 +16,12 @@ function reply(message: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
-  if (request.headers.get("origin") !== request.nextUrl.origin)
+  if (!allowedOrigin(request))
     return reply("Please reload and try again.", 403);
-  if (!request.headers.get("content-type")?.startsWith("application/json"))
+  if (
+    request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !==
+    "application/json"
+  )
     return reply("Please reload and try again.", 415);
   if (Number(request.headers.get("content-length") ?? 0) > maxBody)
     return reply("Your message is too long.", 413);
@@ -70,31 +73,34 @@ export async function POST(request: NextRequest) {
       400,
     );
 
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const key = createHash("sha256").update(ip).digest("hex");
-  const now = Date.now();
-  const previous = limits.get(key);
-  const entry =
-    previous && previous.until > now
-      ? previous
-      : { count: 0, until: now + 60 * 60_000 };
-  if (entry.count >= 5)
-    return reply("Please wait before sending another message.", 429);
-  entry.count++;
-  limits.set(key, entry);
-  if (limits.size > 5000) {
-    for (const [id, value] of limits) if (value.until <= now) limits.delete(id);
-    if (limits.size > 5000) limits.delete(limits.keys().next().value!);
-  }
-
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
-  if (!apiKey || !from)
+  const recipient = process.env.CONTACT_TO_EMAIL;
+  if (
+    !apiKey ||
+    !from ||
+    !recipient ||
+    !emailPattern.test(recipient) ||
+    /[,;]/.test(recipient)
+  )
     return reply(
       "Contact is temporarily unavailable. Please try again later.",
       503,
     );
+  const address = process.env.VERCEL_ENV
+    ? request.headers.get("x-vercel-forwarded-for")
+    : request.nextUrl.protocol === "http:"
+      ? request.headers.get("x-forwarded-for")
+      : null;
+  const wait = throttle(address?.split(",")[0].trim() || "unknown");
+  if (wait) {
+    const response = reply(
+      "Too many delivery attempts. Please wait and try again.",
+      429,
+    );
+    response.headers.set("Retry-After", String(wait));
+    return response;
+  }
   const payload = {
     from,
     to: [recipient],
@@ -114,6 +120,7 @@ export async function POST(request: NextRequest) {
         "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify(payload),
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok)
@@ -123,7 +130,8 @@ export async function POST(request: NextRequest) {
       !result ||
       typeof result !== "object" ||
       !("id" in result) ||
-      typeof result.id !== "string"
+      typeof result.id !== "string" ||
+      !result.id.trim()
     )
       return reply(
         "Your message could not be confirmed. Please try again.",

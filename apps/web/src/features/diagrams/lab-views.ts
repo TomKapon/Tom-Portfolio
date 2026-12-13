@@ -4,14 +4,14 @@ import {
   serviceDependencies,
 } from "../../content/homelab";
 import { flowStep, horizontalBox } from "./model";
-import type { Diagram, DiagramLayout, Entity } from "./model";
+import type { Diagram, DiagramLayout, Entity, Point } from "./model";
 
 const [, router, , , host] = physicalInventory;
 
 export const homeNetwork: Diagram = {
   title: "Home network",
   description:
-    "The Home LAN groups the switch, access point, workstation and clients. The Proxmox uplink reaches vmbr0, which carries management, Plex and the OPNsense WAN attachment.",
+    "The Home LAN groups the switch, access point, workstation and clients. The Proxmox uplink reaches the home bridge, which carries management, Plex and the OPNsense WAN attachment.",
   entities: {
     gateway: {
       label: router[0],
@@ -23,10 +23,10 @@ export const homeNetwork: Diagram = {
       label: "Home LAN",
       kind: "zone",
       detail:
-        "The Home LAN includes MikroTik switching, an ASUS ROG access point and a CachyOS workstation.",
+        "The Home LAN includes MikroTik switching, an ASUS ROG access point and a Linux workstation.",
     },
     bridge: {
-      label: "vmbr0",
+      label: "Home bridge",
       kind: "switch",
       subtitle: host[0],
       detail: host[1],
@@ -37,20 +37,21 @@ export const homeNetwork: Diagram = {
       detail: "A client on the Home LAN.",
     },
     plex: {
-      label: "Plex · CT 115",
+      label: "Plex · LXC",
       kind: "server",
-      guestId: "ct-115",
+      guestId: "media",
       detail: "Plex Media Server on the home network.",
     },
     management: {
       label: "Proxmox management",
       kind: "server",
-      detail: "The host management plane attaches directly to vmbr0.",
+      detail: "The host management plane attaches directly to the home bridge.",
     },
     wan: {
       label: "OPNsense WAN",
       kind: "firewall",
-      detail: "vtnet0 on VM 104 shares vmbr0 with Plex and management.",
+      detail:
+        "The WAN interface shares the home bridge with Plex and management.",
     },
   },
   edges: [
@@ -92,7 +93,7 @@ export const homeNetwork: Diagram = {
     {
       from: "bridge",
       to: "wan",
-      label: "vtnet0 / WAN",
+      label: "WAN",
       kind: "virtual-attachment",
       direction: "none",
     },
@@ -102,12 +103,12 @@ export const homeNetwork: Diagram = {
       label: "Home LAN to Plex",
       steps: [
         flowStep("A home client connects to Plex.", ["client", "lan"]),
-        flowStep("The request reaches vmbr0 over the Proxmox uplink.", [
-          "lan",
-          "bridge",
-        ]),
         flowStep(
-          "Plex is attached directly to vmbr0. The local request does not go through OPNsense.",
+          "The request reaches the home bridge over the Proxmox uplink.",
+          ["lan", "bridge"],
+        ),
+        flowStep(
+          "Plex is attached directly to the home bridge. The local request does not go through OPNsense.",
           ["bridge", "plex"],
         ),
       ],
@@ -214,7 +215,7 @@ export const homeNarrow: DiagramLayout = {
 };
 
 const serviceEntities = Object.fromEntries(
-  ["vm-101", "vm-102"].flatMap((id) =>
+  ["development", "deployment"].flatMap((id) =>
     guests
       .filter((guest) => guest.id === id)
       .flatMap((guest) =>
@@ -228,7 +229,7 @@ const serviceEntities = Object.fromEntries(
             service.id,
             {
               label: service.label,
-              subtitle: `${guest.type} ${guest.id.slice(3)}`,
+              subtitle: guest.name,
               kind: service.id.endsWith("-db") ? "database" : "server",
               guestId: guest.id,
               detail: `${service.label} on ${guest.name}`,
@@ -243,10 +244,10 @@ export const serviceView: Diagram = {
   description:
     "The diagram shows service dependencies on the Dev Server and Deployment Server. The expandable inventory lists each machine and its services.",
   entities: serviceEntities,
-  edges: serviceDependencies.map(({ from, to, kind }) => ({
+  edges: serviceDependencies.map(({ from, to }) => ({
     from,
     to,
-    kind,
+    kind: "service-dependency",
     label: "Inspected dependency",
   })),
   flows: [
@@ -254,7 +255,7 @@ export const serviceView: Diagram = {
       label: "Authentik dependencies",
       steps: [
         flowStep(
-          "The Authentik server uses its PostgreSQL database on VM 102.",
+          "The Authentik server uses its PostgreSQL database on the deployment server.",
           ["auth-server", "auth-db"],
         ),
         flowStep("The Authentik worker uses the same database on this VM.", [
@@ -266,19 +267,57 @@ export const serviceView: Diagram = {
     {
       label: "Guacamole dependencies",
       steps: [
-        flowStep("Guacamole uses guacd for remote desktop connections.", [
-          "guacamole",
-          "guacd",
-        ]),
-        flowStep("Guacamole also uses its own PostgreSQL database on VM 101.", [
-          "guacamole",
-          "guacamole-db",
-        ]),
+        flowStep(
+          "In the recorded setup, Guacamole uses guacd for remote desktop connections.",
+          ["guacamole", "guacd"],
+        ),
+        flowStep(
+          "Guacamole also uses its own PostgreSQL database on the development server.",
+          ["guacamole", "guacamole-db"],
+        ),
       ],
     },
   ],
 };
 
+const paths: Readonly<Record<string, readonly Point[]>> = {
+  "guacamole:guacd": [
+    [150, 112],
+    [150, 155],
+    [98, 155],
+    [98, 182],
+  ],
+  "guacamole:guacamole-db": [
+    [225, 112],
+    [225, 155],
+    [267, 155],
+    [267, 182],
+  ],
+  "auth-server:auth-db": [
+    [459, 112],
+    [459, 155],
+    [507, 155],
+    [507, 182],
+  ],
+  "auth-worker:auth-db": [
+    [629, 112],
+    [629, 155],
+    [585, 155],
+    [585, 182],
+  ],
+};
+export function serviceRoutes(
+  edges: Diagram["edges"],
+  narrow = false,
+): DiagramLayout["routes"] {
+  return edges.map(({ from, to }) => {
+    const route = paths[from + ":" + to];
+    if (!route) throw new Error("Missing service dependency path");
+    return narrow && serviceEntities[from].guestId === "deployment"
+      ? route.map(([x, y]): Point => [x - 360, y + 260])
+      : route;
+  });
+}
 export const servicesLayout: DiagramLayout = {
   width: 730,
   height: 270,
@@ -288,7 +327,7 @@ export const servicesLayout: DiagramLayout = {
       y: 10,
       w: 350,
       h: 250,
-      label: "VM 101 · DEV SERVER",
+      label: "DEV SERVER",
       tone: "host",
     },
     {
@@ -296,7 +335,7 @@ export const servicesLayout: DiagramLayout = {
       y: 10,
       w: 350,
       h: 250,
-      label: "VM 102 · DEPLOYMENT SERVER",
+      label: "DEPLOYMENT SERVER",
       tone: "production",
     },
   ],
@@ -308,32 +347,7 @@ export const servicesLayout: DiagramLayout = {
     "auth-worker": horizontalBox(550, 49, 157, 63),
     "auth-db": horizontalBox(465, 182, 165, 62),
   },
-  routes: [
-    [
-      [150, 112],
-      [150, 155],
-      [98, 155],
-      [98, 182],
-    ],
-    [
-      [225, 112],
-      [225, 155],
-      [267, 155],
-      [267, 182],
-    ],
-    [
-      [459, 112],
-      [459, 155],
-      [507, 155],
-      [507, 182],
-    ],
-    [
-      [629, 112],
-      [629, 155],
-      [585, 155],
-      [585, 182],
-    ],
-  ],
+  routes: serviceRoutes(serviceView.edges),
 };
 
 export const servicesNarrow: DiagramLayout = {
@@ -347,17 +361,17 @@ export const servicesNarrow: DiagramLayout = {
       y: 270,
       w: 340,
       h: 250,
-      label: "VM 102 · DEPLOYMENT SERVER",
+      label: "DEPLOYMENT SERVER",
       tone: "production",
     },
   ],
   nodes: Object.fromEntries(
     Object.entries(servicesLayout.nodes).map(([id, box]) => [
       id,
-      id.startsWith("auth") ? { ...box, x: box.x - 360, y: box.y + 260 } : box,
+      serviceEntities[id].guestId === "deployment"
+        ? { ...box, x: box.x - 360, y: box.y + 260 }
+        : box,
     ]),
   ),
-  routes: servicesLayout.routes.map((route, index) =>
-    index < 2 ? route : route.map(([x, y]) => [x - 360, y + 260]),
-  ),
+  routes: serviceRoutes(serviceView.edges, true),
 };

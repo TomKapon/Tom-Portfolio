@@ -104,6 +104,7 @@ import {
   homeNetwork,
   homeWide,
   homeNarrow,
+  serviceRoutes,
   servicesLayout,
   servicesNarrow,
   serviceView,
@@ -168,12 +169,12 @@ describe("authored diagram layouts", () => {
     },
   );
 
-  it("only shows conceptual remote ingress and historical metrics queries", () => {
+  it("marks unverified remote ingress and historical metrics queries", () => {
     expect(
       publishing.edges.find(
         ({ from, to }) => from === "cloudflare" && to === "upstream",
       )?.relation,
-    ).toBe("conceptual");
+    ).toBe("uncertain");
     expect(
       observability.edges
         .filter(({ from, to }) => from === "prom" || to === "prom")
@@ -268,4 +269,17 @@ describe("focused playback layouts", () => {
       }
     }
   });
+});
+
+it("binds mobile and desktop service routes to dependency identities across reordering", () => {
+  const reordered = [...serviceView.edges].reverse();
+  expect(serviceRoutes(reordered)).toEqual(
+    [...servicesLayout.routes].reverse(),
+  );
+  expect(serviceRoutes(reordered, true)).toEqual(
+    [...servicesNarrow.routes].reverse(),
+  );
+  expect(() => serviceRoutes([{ from: "unknown", to: "missing" }])).toThrow(
+    "Missing service dependency path",
+  );
 });

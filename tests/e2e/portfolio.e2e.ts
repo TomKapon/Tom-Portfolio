@@ -1,14 +1,46 @@
 import { expect, test } from "@playwright/test";
 
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("explains why contact is disabled and keeps navigation usable", async ({
+    page,
+  }) => {
+    let posts = 0;
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === "/contact"
+      )
+        posts++;
+    });
+    await page.goto("/#contact");
+    const form = page.locator("footer form");
+    const explanation = form.getByRole("status");
+    await expect(explanation).toBeVisible();
+    await expect(explanation).toHaveText("This form requires JavaScript.");
+    for (const field of ["name", "email", "message", "website"]) {
+      await expect(form.locator(`[name=${field}]`)).toBeDisabled();
+    }
+    const send = form.getByRole("button", { name: "Send message" });
+    await expect(send).toBeDisabled();
+    // Send an actual pointer click without waiting for Playwright's enabled check.
+    await send.click({ force: true });
+    await page
+      .getByRole("navigation", { name: "Primary" })
+      .getByRole("link", { name: "About" })
+      .click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(posts).toBe(0);
+  });
+});
+
 test("contact links reach the form and errors preserve entered text", async ({
   page,
-}) => {
-  await page.route("**/contact", async (route) => {
-    await route.fulfill({
-      status: 502,
-      contentType: "application/json",
-      body: JSON.stringify({ message: "Your message could not be sent." }),
-    });
+}, info) => {
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": "192.0.2." + info.project.name.length,
   });
   await page.goto("/");
   const hero = page.getByRole("region", { name: "Tom Kapon" });
@@ -21,22 +53,19 @@ test("contact links reach the form and errors preserve entered text", async ({
   await form.getByRole("textbox", { name: "Email" }).fill("ada@example.org");
   await form
     .getByRole("textbox", { name: "Message" })
-    .fill("Please contact me about your work.");
+    .fill("Reject this delivery please.");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(form.getByRole("status")).toHaveText(
-    "Your message could not be sent.",
+    "Your message could not be sent. Please try again.",
   );
   await expect(form.getByRole("textbox", { name: "Message" })).toHaveValue(
-    "Please contact me about your work.",
+    "Reject this delivery please.",
   );
-  await page.unroute("**/contact");
-  await page.route("**/contact", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ message: "Thanks. Your message was sent." }),
-    });
-  });
+  const message = form.getByRole("textbox", { name: "Message" });
+  await message.fill("界".repeat(4000));
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toContainText("12,000 bytes");
+  await message.fill("Please retry this message.");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(form.getByRole("status")).toHaveText(
     "Thanks. Your message was sent.",
@@ -146,7 +175,7 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
     exact: true,
   });
   const node = topology.getByRole("button", {
-    name: /^OPNsense VM 104/,
+    name: /^OPNsense VM/,
   });
   await node.focus();
   await page.keyboard.press("Enter");
@@ -183,7 +212,7 @@ test("keeps guest selection exclusive across summaries, the selector and invento
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/projects/infrastructure-security-homelab#inventory-vm-100");
+  await page.goto("/projects/infrastructure-security-homelab#inventory-proxy");
   const finder = page.getByLabel("Find a machine and its services");
   const cards = page.locator("#services .inventory-grid > .inventory-card");
   const openCards = page.locator(
@@ -200,30 +229,30 @@ test("keeps guest selection exclusive across summaries, the selector and invento
   }
 
   await expect(cards).toHaveCount(9);
-  await expectMachine("vm-100");
+  await expectMachine("proxy");
   const equipment = page.locator(".physical-inventory .inventory-card");
   await equipment.locator("summary").click();
   await expect(equipment).toHaveAttribute("open", "");
 
-  await finder.selectOption("vm-101");
-  await expectMachine("vm-101");
-  await expect(page.locator("#inventory-vm-101 summary")).toBeFocused();
-  const summary = page.locator("#inventory-vm-102 summary");
+  await finder.selectOption("development");
+  await expectMachine("development");
+  await expect(page.locator("#inventory-development summary")).toBeFocused();
+  const summary = page.locator("#inventory-deployment summary");
   await summary.click();
-  await expectMachine("vm-102");
+  await expectMachine("deployment");
   await summary.click();
   await expectMachine("");
   await summary.press("Space");
-  await expectMachine("vm-102");
+  await expectMachine("deployment");
   await finder.selectOption({ label: "Close selected guest" });
   await expectMachine("");
 
   await page.evaluate(() => {
-    window.location.hash = "#inventory-vm-103";
+    window.location.hash = "#inventory-staging";
   });
-  await expectMachine("vm-103");
+  await expectMachine("staging");
   await page
-    .locator("#inventory-vm-103")
+    .locator("#inventory-staging")
     .getByRole("link", { name: "Locate in Proxmox topology" })
     .click();
   const topology = page.locator("#topology");
@@ -235,13 +264,13 @@ test("keeps guest selection exclusive across summaries, the selector and invento
     name: "View machine services",
   });
   await servicesLink.click();
-  await expectMachine("vm-103");
+  await expectMachine("staging");
 
-  await finder.selectOption("vm-100");
-  await expectMachine("vm-100");
-  await expect(page).toHaveURL(/#inventory-vm-103$/);
+  await finder.selectOption("proxy");
+  await expectMachine("proxy");
+  await expect(page).toHaveURL(/#inventory-staging$/);
   await servicesLink.click();
-  await expectMachine("vm-103");
+  await expectMachine("staging");
   await expect(equipment).toHaveAttribute("open", "");
   await expect(page.getByText("Household client inventory")).toHaveCount(0);
 });
@@ -367,7 +396,7 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
     exact: true,
   });
   const production = topology.getByRole("button", {
-    name: /^vmbr1 /,
+    name: /^Production bridge /,
   });
   await production.click();
   await expect(production).toHaveAttribute("aria-pressed", "true");
@@ -447,7 +476,12 @@ test("keeps historical URLs usable and all internal content links reachable", as
         "216.198.79.1",
       );
       await expect(map.locator(".domain-records")).toContainText(
-        "Proxied · Auto TTL",
+        "DNS-only routing",
+      );
+      await expect(map).toContainText("HTTP 308");
+      await expect(map.locator(".diagram-key")).toContainText("Inferred");
+      await expect(map.locator(".diagram-relationships")).toContainText(
+        "Illustrative",
       );
       await page.evaluate(() => document.fonts.ready);
       for (const width of [1440, 390, 320]) {
@@ -523,4 +557,52 @@ test("validates production CSP and the independent Express service", async ({
   expect(await response.json()).toMatchObject({
     projects: [{ slug: "portfolio-ci-cd-testing" }],
   });
+});
+
+test("a delayed confirmation preserves edits and blocks a second submit", async ({
+  page,
+}, info) => {
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": "192.0.2." + (info.project.name.length + 10),
+  });
+  await page.goto("/#contact");
+  const form = page.locator("footer form");
+  const name = form.locator("[name=name]");
+  const message = form.locator("textarea");
+  await name.fill("Ada");
+  await form.locator("[name=email]").fill("ada@example.org");
+  await message.fill("Delay this delivery please.");
+  let attempts = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/contact") && req.method() === "POST") attempts++;
+  });
+  await form.getByRole("button").click();
+  await expect(form.getByRole("button")).toBeDisabled();
+  await form.evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await name.fill("New name");
+  await message.fill("My new draft");
+  await expect(form.getByRole("status")).toContainText("still a draft");
+  expect(attempts).toBe(1);
+  await expect(name).toHaveValue("New name");
+  await expect(message).toHaveValue("My new draft");
+});
+test("the running Next route rejects foreign origins and catches the honeypot", async ({
+  request,
+}) => {
+  for (const [origin, status] of [
+    ["https://other.example", 403],
+    ["http://localhost:3000", 403],
+    ["http://127.0.0.1:3000", 400],
+  ] as const) {
+    const response = await request.post("/contact", {
+      headers: { origin },
+      data: {
+        name: "Ada",
+        email: "ada@example.org",
+        message: "A test message",
+        website: "filled",
+      },
+    });
+    expect(response.status()).toBe(status);
+  }
 });

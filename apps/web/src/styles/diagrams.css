@@ -474,3 +474,44 @@
     flex-basis: 100%;
   }
 }
+
+.diagram-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.7rem 1rem;
+  font-size: 0.83rem;
+  color: #d0dee6;
+}
+.diagram-key [data-relation]::before {
+  content: "";
+  display: inline-block;
+  width: 1.6rem;
+  margin-right: 0.45rem;
+  vertical-align: middle;
+  border-top: 2px solid currentColor;
+}
+.diagram-key [data-relation="uncertain"]::before {
+  border-top-style: dotted;
+}
+.diagram-key [data-relation="conceptual"]::before {
+  border-top-style: dashed;
+}
+.diagram-key [data-relation="historical"]::before {
+  border-top: 3px double currentColor;
+}
+.diagram-key [data-relation="inferred"]::before {
+  border-top: 1px dashed currentColor;
+}
+.diagram-connection[data-relation="conceptual"] .diagram-line {
+  stroke-dasharray: 8 5;
+}
+.diagram-connection[data-relation="uncertain"] .diagram-line {
+  stroke-dasharray: 2 4;
+}
+.diagram-connection[data-relation="inferred"] .diagram-line {
+  stroke-dasharray: 5 3;
+}
+.diagram-connection[data-relation="historical"] .diagram-line {
+  stroke-dasharray: 12 4 3 4;
+}

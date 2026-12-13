@@ -1,7 +1,7 @@
 import { DiagramControls } from "./diagram-controls";
 import { DiagramPlot } from "./diagram-plot";
 
-import type { Diagram, DiagramLayout } from "./model";
+import { relationLabels, type Diagram, type DiagramLayout } from "./model";
 
 export function DiagramFigure({
   diagram,
@@ -24,6 +24,16 @@ export function DiagramFigure({
         <span>{diagram.title}</span>
         {note && <span>{note}</span>}
       </figcaption>
+      <div className="diagram-key">
+        {Array.from(
+          new Set(diagram.edges.map((e) => e.relation ?? "verified")),
+        ).map((relation) => (
+          <span key={relation} data-relation={relation}>
+            {relationLabels[relation]}
+          </span>
+        ))}
+        {diagram.flows?.length ? <span>Animation shows an example</span> : null}
+      </div>
       {interactive || diagram.flows?.length ? (
         <DiagramControls
           diagram={diagram}
@@ -67,7 +77,8 @@ export function DiagramFigure({
           {diagram.edges.map((edge) => (
             <li key={edge.from + "-" + edge.to}>
               <strong>{diagram.entities[edge.from].label}</strong> —{" "}
-              {edge.label ?? "Connects to"} — {diagram.entities[edge.to].label}.
+              {edge.label ?? "Connects to"} — {diagram.entities[edge.to].label}.{" "}
+              <em>{relationLabels[edge.relation ?? "verified"]}</em>
             </li>
           ))}
         </ul>
