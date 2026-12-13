@@ -86,3 +86,20 @@ it("rejects swapped CLI records before provider or runtime checks", async () => 
   ).rejects.toThrow();
   expect(fetch).not.toHaveBeenCalled();
 });
+
+it("does not issue a runtime request when a provider read times out", async () => {
+  const read = vi
+    .fn()
+    .mockRejectedValue(new DOMException("timeout", "TimeoutError"));
+  vi.stubGlobal("fetch", read);
+  await expect(verifyPreviews(context, "token")).rejects.toMatchObject({
+    name: "TimeoutError",
+  });
+  expect(read).toHaveBeenCalledExactlyOnceWith(
+    expect.any(URL),
+    expect.objectContaining({
+      signal: expect.any(AbortSignal),
+      redirect: "error",
+    }),
+  );
+});

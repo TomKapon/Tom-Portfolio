@@ -21,6 +21,7 @@
     "security:dependencies": "pnpm audit --audit-level high",
     "test:integration": "vitest run --project api",
     "test:coverage": "vitest run --coverage",
+    "test:coverage:expanded": "vitest run --config vitest.expanded.config.ts --coverage && node scripts/coverage-report.mjs",
     "test:e2e": "playwright test --config=playwright.config.ts",
     "test:visual": "bash scripts/visual.sh",
     "test:a11y": "playwright test --config=playwright.a11y.config.ts",

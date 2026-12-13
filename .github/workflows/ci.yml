@@ -38,8 +38,9 @@ jobs:
       - run: pnpm run test:component
       - run: pnpm run test:integration
       - name: Test branch policy and local Git hooks
-        run: node --test --test-isolation=none scripts/git/*.test.mjs
+        run: node --experimental-test-coverage --test-coverage-include='scripts/git/*.mjs' --test-coverage-exclude='**/*.test.mjs' --test --test-isolation=none scripts/git/*.test.mjs
       - run: pnpm run test:coverage
+      - run: pnpm run test:coverage:expanded
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

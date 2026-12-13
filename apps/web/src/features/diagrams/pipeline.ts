@@ -10,7 +10,8 @@ const labels: Record<string, string> = {
   "test:unit": "Unit",
   "test:component": "Component",
   "test:integration": "Integration",
-  "test:coverage": "Coverage",
+  "test:coverage": "Coverage gate",
+  "test:coverage:expanded": "Expanded report",
   build: "Production bundles",
 };
 

@@ -2,6 +2,13 @@
 
 The GitHub contract and inherited workflows remain authoritative. [Portfolio CI/CD contract](../.github/PIPELINE.md)
 
+## Coverage scopes
+
+- `pnpm run test:coverage` still gates each metric at 80% on the eight files selected by `vitest.config.ts`. This historical gate is not an application-wide percentage.
+- `pnpm run test:coverage:expanded` measures app and shared TypeScript under `src` plus all top-level TypeScript scripts, including unexecuted entry points. It excludes test files and generated build products. The second report under `coverage/expanded` uses the audit denominator as source files evolve. Contact is part of web. Release and Preview are part of scripts. Command failures fail CI. Percentages here are diagnostic.
+- CI separately prints Node's native coverage of governance modules executed in its test process. Local hooks and Git command adapters also run in fixture subprocesses. That coverage is incomplete, including for `hooks.mjs` and `local-policy.mjs`. Browser processes, CLI helpers written in JavaScript, shell, workflow YAML, configuration and images are outside Vitest. Browser checks, actionlint, the workflow snapshot and command runs provide separate evidence.
+- Review line and branch deltas by area on each PR. Prioritize provider error and timeout paths, the web runtime verifier and component interactions. Add per-area floors after stable measurements on several changes, then ratchet toward the existing 80% target. Keep the original gate throughout.
+
 ## Browser and runtime
 
 - Playwright covers Chromium, Firefox and WebKit. Axe checks named routes and selected diagram states.
