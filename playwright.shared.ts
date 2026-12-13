@@ -2,6 +2,8 @@ import type { PlaywrightTestConfig } from "@playwright/test";
 
 export const browserSetup = {
   testDir: "./tests/e2e",
+  // Git diffs and author email addresses can persist in uploaded reports.
+  captureGitInfo: { commit: false, diff: false },
   forbidOnly: !!process.env.CI,
   workers: 2,
   retries: 0,

@@ -14,3 +14,33 @@ export function assertPublic(value: string, source: string) {
     throw new Error(`Review the publication boundary in ${source}`);
   }
 }
+
+// Public responses must contain neither mailbox literals nor server configuration.
+export function assertPublicPayload(value: string, source: string) {
+  assertPublic(value, source);
+  if (
+    /\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:CONTACT_TO_EMAIL|CONTACT_FROM_EMAIL|RESEND_API_KEY)\b|mailto:/i.test(
+      value,
+    )
+  )
+    throw new Error(`Review contact data in ${source}`);
+}
+
+export function assertPngMetadata(bytes: Buffer, source: string) {
+  for (let offset = 8; offset + 12 <= bytes.length;) {
+    const size = bytes.readUInt32BE(offset);
+    const tag = bytes.toString("ascii", offset + 4, offset + 8);
+    if (
+      offset + 12 + size > bytes.length ||
+      ["eXIf", "iTXt", "zTXt"].includes(tag) ||
+      (tag === "tEXt" &&
+        !bytes
+          .toString("latin1", offset + 8, offset + 8 + size)
+          .startsWith("Software\0"))
+    )
+      throw new Error(`Review image metadata in ${source}`);
+    offset += size + 12;
+    if (tag === "IEND") return;
+  }
+  throw new Error(`Incomplete image in ${source}`);
+}

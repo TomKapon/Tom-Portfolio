@@ -23,6 +23,8 @@ The inherited gate runs actionlint, Gitleaks, Semgrep, pnpm audit and OSV. The p
 
 The seven-day pnpm cooldown has no exceptions. The tar and cross-spawn overrides constrain resolved versions. The Vercel Sandbox command is outside the portfolio’s deployment workflow, so its flagged `sandbox` dependency is removed from the install graph.
 
+The production build scans public source, fixtures, server output, assets, maps and compiled code for contact and inventory markers. New PNG text or EXIF metadata and SVG metadata require review. Playwright disables capture of Git metadata and diffs in uploaded reports. Its runtime checks read HTML, React server payloads, linked JavaScript, and the API catalogue for every project. Review images visually and inspect metadata before publication. These pattern checks cannot recognize every sensitive statement, encoded payload or image.
+
 The public content uses role-based workload names, public service brands and audit totals. The raw audit, configuration, identifiers and internal addresses do not belong in public content, source maps, diagrams, fixtures or reports. Review contributions for this boundary before publication.
 
 Local runs and preview smoke checks do not prove that GitHub rulesets, CodeQL gating, secret detection or Vercel environment protections are enabled. The account settings in the pipeline contract must be checked separately.

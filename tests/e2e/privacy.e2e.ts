@@ -3,7 +3,7 @@ import {
   projects,
   projectCategories,
 } from "../../packages/content/src/projects.ts";
-import { assertPublic } from "../../scripts/public-boundary.ts";
+import { assertPublicPayload } from "../../scripts/public-boundary.ts";
 
 test("only publishes reviewed data in HTML, Flight, browser scripts and catalogue responses", async ({
   request,
@@ -18,7 +18,7 @@ test("only publishes reviewed data in HTML, Flight, browser scripts and catalogu
     const page = await request.get(path);
     expect(page.status()).toBe(200);
     const html = await page.text();
-    assertPublic(html, path);
+    assertPublicPayload(html, path);
     if (path.startsWith("/projects/")) {
       expect(html.includes('id="topology"')).toBe(
         path === "/projects/infrastructure-security-homelab",
@@ -36,13 +36,13 @@ test("only publishes reviewed data in HTML, Flight, browser scripts and catalogu
     }
     const flight = await request.get(path, { headers: { RSC: "1" } });
     expect(flight.headers()["content-type"]).toContain("text/x-component");
-    assertPublic(await flight.text(), path + " Flight");
+    assertPublicPayload(await flight.text(), path + " Flight");
   }
   expect(chunks.size).toBeGreaterThan(0);
   for (const url of chunks) {
     const response = await request.get(url);
     expect(response.status()).toBe(200);
-    assertPublic(await response.text(), "browser script");
+    assertPublicPayload(await response.text(), "browser script");
   }
   for (const path of [
     "/",
@@ -53,6 +53,6 @@ test("only publishes reviewed data in HTML, Flight, browser scripts and catalogu
   ]) {
     const response = await request.get("http://127.0.0.1:4000" + path);
     expect(response.status()).toBe(200);
-    assertPublic(await response.text(), path);
+    assertPublicPayload(await response.text(), path);
   }
 });

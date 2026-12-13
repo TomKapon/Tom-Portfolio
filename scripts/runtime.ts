@@ -1,3 +1,4 @@
+import { assertPublicPayload } from "./public-boundary.ts";
 import assert from "node:assert/strict";
 
 export const localWeb = "http://127.0.0.1:3000";
@@ -41,6 +42,7 @@ export async function checkWeb(
     assert.match(await robots.text(), /^Disallow: \/$/m);
   }
   const home = await response.text();
+  assertPublicPayload(home, "homepage");
   assert.match(home, /<h1[^>]*>Tom Kapon<\/h1>/);
   assert.match(home, /rel="canonical"/);
   assert.match(home, /name="viewport"/);
@@ -66,6 +68,7 @@ export async function checkWeb(
     const page = await runtimeRequest(origin, path, headers);
     assert.equal(page.status, 200, path);
     const content = await page.text();
+    assertPublicPayload(content, path);
     assert.match(content, pattern);
     assert.doesNotMatch(
       content,
@@ -116,6 +119,7 @@ export async function checkApi(origin: string, headers?: HeadersInit) {
   );
   assert.equal(catalogue.headers.get("x-content-type-options"), "nosniff");
   const body: unknown = await catalogue.json();
+  assertPublicPayload(JSON.stringify(body), "catalogue");
   assert.deepEqual(Object.keys(body as Record<string, unknown>), ["projects"]);
   assert.match(JSON.stringify(body), /infrastructure-security-homelab/);
   const error = await runtimeRequest(
