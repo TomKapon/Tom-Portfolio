@@ -3,6 +3,10 @@ import { browserSetup } from "./playwright.shared.ts";
 
 export default defineConfig({
   ...browserSetup,
+  webServer: {
+    ...browserSetup.webServer,
+    command: "node scripts/start-ci.ts --mock-mail",
+  },
   testMatch: "**/*.e2e.ts",
   reporter: [
     ["list"],

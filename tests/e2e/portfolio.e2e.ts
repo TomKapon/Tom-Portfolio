@@ -2,13 +2,9 @@ import { expect, test } from "@playwright/test";
 
 test("contact links reach the form and errors preserve entered text", async ({
   page,
-}) => {
-  await page.route("**/contact", async (route) => {
-    await route.fulfill({
-      status: 502,
-      contentType: "application/json",
-      body: JSON.stringify({ message: "Your message could not be sent." }),
-    });
+}, info) => {
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": "192.0.2." + info.project.name.length,
   });
   await page.goto("/");
   const hero = page.getByRole("region", { name: "Tom Kapon" });
@@ -21,22 +17,19 @@ test("contact links reach the form and errors preserve entered text", async ({
   await form.getByRole("textbox", { name: "Email" }).fill("ada@example.org");
   await form
     .getByRole("textbox", { name: "Message" })
-    .fill("Please contact me about your work.");
+    .fill("Reject this delivery please.");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(form.getByRole("status")).toHaveText(
-    "Your message could not be sent.",
+    "Your message could not be sent. Please try again.",
   );
   await expect(form.getByRole("textbox", { name: "Message" })).toHaveValue(
-    "Please contact me about your work.",
+    "Reject this delivery please.",
   );
-  await page.unroute("**/contact");
-  await page.route("**/contact", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ message: "Thanks. Your message was sent." }),
-    });
-  });
+  const message = form.getByRole("textbox", { name: "Message" });
+  await message.fill("界".repeat(4000));
+  await form.getByRole("button", { name: "Send message" }).click();
+  await expect(form.getByRole("status")).toContainText("12,000 bytes");
+  await message.fill("Please retry this message.");
   await form.getByRole("button", { name: "Send message" }).click();
   await expect(form.getByRole("status")).toHaveText(
     "Thanks. Your message was sent.",
@@ -523,4 +516,52 @@ test("validates production CSP and the independent Express service", async ({
   expect(await response.json()).toMatchObject({
     projects: [{ slug: "portfolio-ci-cd-testing" }],
   });
+});
+
+test("a delayed confirmation preserves edits and blocks a second submit", async ({
+  page,
+}, info) => {
+  await page.setExtraHTTPHeaders({
+    "x-forwarded-for": "192.0.2." + (info.project.name.length + 10),
+  });
+  await page.goto("/#contact");
+  const form = page.locator("footer form");
+  const name = form.locator("[name=name]");
+  const message = form.locator("textarea");
+  await name.fill("Ada");
+  await form.locator("[name=email]").fill("ada@example.org");
+  await message.fill("Delay this delivery please.");
+  let attempts = 0;
+  page.on("request", (req) => {
+    if (req.url().endsWith("/contact") && req.method() === "POST") attempts++;
+  });
+  await form.getByRole("button").click();
+  await expect(form.getByRole("button")).toBeDisabled();
+  await form.evaluate((form) => (form as HTMLFormElement).requestSubmit());
+  await name.fill("New name");
+  await message.fill("My new draft");
+  await expect(form.getByRole("status")).toContainText("still a draft");
+  expect(attempts).toBe(1);
+  await expect(name).toHaveValue("New name");
+  await expect(message).toHaveValue("My new draft");
+});
+test("the running Next route rejects foreign origins and catches the honeypot", async ({
+  request,
+}) => {
+  for (const [origin, status] of [
+    ["https://other.example", 403],
+    ["http://localhost:3000", 403],
+    ["http://127.0.0.1:3000", 400],
+  ] as const) {
+    const response = await request.post("/contact", {
+      headers: { origin },
+      data: {
+        name: "Ada",
+        email: "ada@example.org",
+        message: "A test message",
+        website: "filled",
+      },
+    });
+    expect(response.status()).toBe(status);
+  }
 });

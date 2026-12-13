@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "../src/app/contact/route";
 
@@ -7,14 +7,15 @@ const originalFetch = globalThis.fetch;
 function request(
   payload: unknown,
   ip = crypto.randomUUID(),
-  origin = "https://portfolio.example",
+  origin = "https://www.kapon-myportfolio.com",
 ) {
-  return new NextRequest("https://portfolio.example/contact", {
+  return new NextRequest("https://www.kapon-myportfolio.com/contact", {
     method: "POST",
     headers: {
+      host: "www.kapon-myportfolio.com",
       origin,
       "content-type": "application/json",
-      "x-forwarded-for": ip,
+      "x-vercel-forwarded-for": ip,
     },
     body: JSON.stringify(payload),
   });
@@ -26,7 +27,11 @@ const valid = {
   message: "Hello from the contact form",
 };
 
+beforeEach(() => {
+  vi.stubEnv("VERCEL_ENV", "production");
+});
 afterEach(() => {
+  vi.unstubAllEnvs();
   globalThis.fetch = originalFetch;
   delete process.env.RESEND_API_KEY;
   delete process.env.CONTACT_FROM_EMAIL;
@@ -41,14 +46,18 @@ describe("contact delivery", () => {
       (await POST(request(valid, undefined, "https://other.example"))).status,
     ).toBe(403);
     expect((await POST(request(valid, undefined, ""))).status).toBe(403);
-    const formPost = new NextRequest("https://portfolio.example/contact", {
-      method: "POST",
-      headers: {
-        origin: "https://portfolio.example",
-        "content-type": "application/x-www-form-urlencoded",
+    const formPost = new NextRequest(
+      "https://www.kapon-myportfolio.com/contact",
+      {
+        method: "POST",
+        headers: {
+          host: "www.kapon-myportfolio.com",
+          origin: "https://www.kapon-myportfolio.com",
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body: "name=Ada&email=ada%40example.org&message=Hello+from+another+form",
       },
-      body: "name=Ada&email=ada%40example.org&message=Hello+from+another+form",
-    });
+    );
     expect((await POST(formPost)).status).toBe(415);
     expect((await POST(request({ ...valid, email: "invalid" }))).status).toBe(
       400,
@@ -112,6 +121,30 @@ describe("contact delivery", () => {
     const ip = crypto.randomUUID();
     for (let attempt = 0; attempt < 5; attempt++)
       expect((await POST(request(valid, ip))).status).toBe(502);
-    expect((await POST(request(valid, ip))).status).toBe(429);
+    const blocked = await POST(request(valid, ip));
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
   });
+});
+
+it("handles escaped text, streamed UTF-8 limits and recovery after an outage", async () => {
+  const ip = crypto.randomUUID();
+  const send = vi
+    .fn()
+    .mockRejectedValueOnce(new Error("down"))
+    .mockResolvedValueOnce(Response.json({ id: "ok" }));
+  globalThis.fetch = send;
+  for (let i = 0; i < 6; i++)
+    expect((await POST(request(valid, ip))).status).toBe(503);
+  process.env.RESEND_API_KEY = "test-key";
+  process.env.CONTACT_FROM_EMAIL = "sender@example.org";
+  process.env.CONTACT_TO_EMAIL = "recipient@example.org";
+  for (const message of [
+    "界".repeat(4000),
+    String.fromCharCode(1).repeat(2200),
+  ])
+    expect((await POST(request({ ...valid, message }, ip))).status).toBe(413);
+  expect((await POST(request(valid, ip))).status).toBe(502);
+  expect((await POST(request(valid, ip))).status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(2);
 });

@@ -1,35 +1,49 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { maxContactBytes, serializeContact } from "../lib/contact";
+import { useRef, useState, type FormEvent } from "react";
 
 export function ContactForm() {
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
 
+  const busy = useRef(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (sending) return;
+    if (busy.current) return;
     const form = event.currentTarget;
-    const fields = new FormData(form);
+    const body = serializeContact(form);
+    if (new TextEncoder().encode(body).byteLength > maxContactBytes) {
+      setStatus(
+        "Please shorten your message. The entire form must fit in 12,000 bytes, including special characters.",
+      );
+      return;
+    }
+    busy.current = true;
     setSending(true);
     setStatus("");
     try {
       const response = await fetch("/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: fields.get("name"),
-          email: fields.get("email"),
-          message: fields.get("message"),
-          website: fields.get("website"),
-        }),
+        body,
+        redirect: "error",
       });
-      const result: { message: string } = await response.json();
-      setStatus(result.message);
-      if (response.ok && !fields.get("website")) form.reset();
+      const result = await response.json();
+      if (typeof result?.message !== "string")
+        throw new Error("Invalid response");
+      if (response.status === 200 && body !== serializeContact(form)) {
+        setStatus(
+          "Your earlier message was sent. Your changes are still a draft.",
+        );
+      } else {
+        setStatus(result.message);
+        if (response.status === 200) form.reset();
+      }
     } catch {
       setStatus("Your message could not be sent. Please try again.");
     } finally {
+      busy.current = false;
       setSending(false);
     }
   }

@@ -9,6 +9,9 @@ const children = [
   spawn(
     process.execPath,
     [
+      ...(process.argv.includes("--mock-mail")
+        ? ["--import", new URL("./mock-mail.mjs", import.meta.url).href]
+        : []),
       "node_modules/next/dist/bin/next",
       "start",
       "--hostname",
@@ -16,7 +19,17 @@ const children = [
       "--port",
       "3000",
     ],
-    { cwd: webDirectory, stdio: "inherit" },
+    {
+      cwd: webDirectory,
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        RESEND_API_KEY: process.argv.includes("--mock-mail") ? "fake-key" : "",
+        CONTACT_FROM_EMAIL: "mock@example.org",
+        CONTACT_TO_EMAIL: "private-audit-canary@example.org",
+        VERCEL_ENV: "",
+      },
+    },
   ),
   spawn(process.execPath, ["--no-strip-types", "dist/server.mjs"], {
     cwd: apiDirectory,
