@@ -30,6 +30,7 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
   delete process.env.RESEND_API_KEY;
   delete process.env.CONTACT_FROM_EMAIL;
+  delete process.env.CONTACT_TO_EMAIL;
 });
 
 describe("contact delivery", () => {
@@ -62,8 +63,9 @@ describe("contact delivery", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it("uses the fixed recipient and reply address, and confirms provider acceptance", async () => {
+  it("uses only the configured recipient and reply address, and confirms provider acceptance", async () => {
     process.env.RESEND_API_KEY = "test-key";
+    process.env.CONTACT_TO_EMAIL = "recipient@example.org";
     process.env.CONTACT_FROM_EMAIL = "Tom <contact@verified.example>";
     const send = vi
       .fn()
@@ -72,13 +74,14 @@ describe("contact delivery", () => {
           new Response(JSON.stringify({ id: "email-id" }), { status: 200 }),
       );
     globalThis.fetch = send;
-    const first = await POST(request(valid));
+    const first = await POST(request({ ...valid, to: "other@example.org" }));
+    expect(await first.clone().text()).not.toContain("recipient@example.org");
     const second = await POST(request(valid));
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
     expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({
       from: "Tom <contact@verified.example>",
-      to: ["kapon.tom@protonmail.com"],
+      to: ["recipient@example.org"],
       reply_to: valid.email,
     });
     expect(send.mock.calls[0][1].headers["Idempotency-Key"]).toBe(
@@ -86,8 +89,22 @@ describe("contact delivery", () => {
     );
   });
 
+  it.each([undefined, "", "invalid", "first@example.org,second@example.org"])(
+    "fails closed for an unavailable or invalid recipient %s",
+    async (recipient) => {
+      process.env.RESEND_API_KEY = "test-key";
+      process.env.CONTACT_FROM_EMAIL = "contact@example.org";
+      if (recipient === undefined) delete process.env.CONTACT_TO_EMAIL;
+      else process.env.CONTACT_TO_EMAIL = recipient;
+      const send = vi.fn();
+      globalThis.fetch = send;
+      expect((await POST(request(valid))).status).toBe(503);
+      expect(send).not.toHaveBeenCalled();
+    },
+  );
   it("keeps errors and rate limits distinct from success", async () => {
     process.env.RESEND_API_KEY = "test-key";
+    process.env.CONTACT_TO_EMAIL = "recipient@example.org";
     process.env.CONTACT_FROM_EMAIL = "contact@verified.example";
     globalThis.fetch = vi
       .fn()

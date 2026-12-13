@@ -146,7 +146,7 @@ test("supports keyboard selection, reset, dialog and expanded description", asyn
     exact: true,
   });
   const node = topology.getByRole("button", {
-    name: /^OPNsense VM 104/,
+    name: /^OPNsense VM/,
   });
   await node.focus();
   await page.keyboard.press("Enter");
@@ -183,7 +183,7 @@ test("keeps guest selection exclusive across summaries, the selector and invento
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/projects/infrastructure-security-homelab#inventory-vm-100");
+  await page.goto("/projects/infrastructure-security-homelab#inventory-proxy");
   const finder = page.getByLabel("Find a machine and its services");
   const cards = page.locator("#services .inventory-grid > .inventory-card");
   const openCards = page.locator(
@@ -200,30 +200,30 @@ test("keeps guest selection exclusive across summaries, the selector and invento
   }
 
   await expect(cards).toHaveCount(9);
-  await expectMachine("vm-100");
+  await expectMachine("proxy");
   const equipment = page.locator(".physical-inventory .inventory-card");
   await equipment.locator("summary").click();
   await expect(equipment).toHaveAttribute("open", "");
 
-  await finder.selectOption("vm-101");
-  await expectMachine("vm-101");
-  await expect(page.locator("#inventory-vm-101 summary")).toBeFocused();
-  const summary = page.locator("#inventory-vm-102 summary");
+  await finder.selectOption("development");
+  await expectMachine("development");
+  await expect(page.locator("#inventory-development summary")).toBeFocused();
+  const summary = page.locator("#inventory-deployment summary");
   await summary.click();
-  await expectMachine("vm-102");
+  await expectMachine("deployment");
   await summary.click();
   await expectMachine("");
   await summary.press("Space");
-  await expectMachine("vm-102");
+  await expectMachine("deployment");
   await finder.selectOption({ label: "Close selected guest" });
   await expectMachine("");
 
   await page.evaluate(() => {
-    window.location.hash = "#inventory-vm-103";
+    window.location.hash = "#inventory-staging";
   });
-  await expectMachine("vm-103");
+  await expectMachine("staging");
   await page
-    .locator("#inventory-vm-103")
+    .locator("#inventory-staging")
     .getByRole("link", { name: "Locate in Proxmox topology" })
     .click();
   const topology = page.locator("#topology");
@@ -235,13 +235,13 @@ test("keeps guest selection exclusive across summaries, the selector and invento
     name: "View machine services",
   });
   await servicesLink.click();
-  await expectMachine("vm-103");
+  await expectMachine("staging");
 
-  await finder.selectOption("vm-100");
-  await expectMachine("vm-100");
-  await expect(page).toHaveURL(/#inventory-vm-103$/);
+  await finder.selectOption("proxy");
+  await expectMachine("proxy");
+  await expect(page).toHaveURL(/#inventory-staging$/);
   await servicesLink.click();
-  await expectMachine("vm-103");
+  await expectMachine("staging");
   await expect(equipment).toHaveAttribute("open", "");
   await expect(page.getByText("Household client inventory")).toHaveCount(0);
 });
@@ -367,7 +367,7 @@ test("keeps the homelab diagrams readable and selectable on mobile", async ({
     exact: true,
   });
   const production = topology.getByRole("button", {
-    name: /^vmbr1 /,
+    name: /^Production bridge /,
   });
   await production.click();
   await expect(production).toHaveAttribute("aria-pressed", "true");

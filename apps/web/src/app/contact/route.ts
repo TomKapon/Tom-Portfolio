@@ -3,7 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 
-const recipient = "kapon.tom@protonmail.com";
 const maxBody = 12_000;
 const limits = new Map<string, { count: number; until: number }>();
 const emailPattern = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
@@ -90,7 +89,14 @@ export async function POST(request: NextRequest) {
 
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
-  if (!apiKey || !from)
+  const recipient = process.env.CONTACT_TO_EMAIL;
+  if (
+    !apiKey ||
+    !from ||
+    !recipient ||
+    !emailPattern.test(recipient) ||
+    /[,;]/.test(recipient)
+  )
     return reply(
       "Contact is temporarily unavailable. Please try again later.",
       503,

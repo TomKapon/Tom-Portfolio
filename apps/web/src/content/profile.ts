@@ -13,7 +13,7 @@ export const experience = [
     description: "Troubleshot workstation, software and connectivity issues.",
   },
   {
-    employer: "Performance Automobiles · Bussigny",
+    employer: "Performance Automobiles · Switzerland",
     role: "IT Consultant",
     period: "Jul 2023 – Jun 2024",
     description:

@@ -225,7 +225,7 @@ test("cycles complete sequences and keeps the mobile captions, paths, and layout
   const sequence = [
     ["Step 1 of 2. The Authentik server", "auth-server"],
     ["Step 2 of 2. The Authentik worker", "auth-worker"],
-    ["Step 1 of 2. Guacamole uses guacd", "guacd"],
+    ["Step 1 of 2. In the recorded setup, Guacamole uses guacd", "guacd"],
     ["Step 2 of 2. Guacamole also uses", "guacamole-db"],
     ["Step 1 of 2. The Authentik server", "auth-server"],
   ];
@@ -271,7 +271,7 @@ test("locates a far-down mobile guest and focuses its visible topology node", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(lab);
-  const machine = page.locator("#inventory-vm-103");
+  const machine = page.locator("#inventory-staging");
   await machine.locator("summary").click();
   await machine
     .getByRole("link", { name: "Locate in Proxmox topology" })
@@ -298,6 +298,19 @@ for (const width of [390, 1024, 1440]) {
     await page.setViewportSize({ width, height: 950 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(lab);
+    await expect(page.locator("#services")).toContainText(
+      "Snapshot from 3 December 2026",
+    );
+    const publishing = page.locator("#publishing");
+    await expect(publishing.locator(".diagram-key").first()).toContainText(
+      "Unverified",
+    );
+    await expect(
+      publishing.locator(".diagram-relationships").first(),
+    ).toContainText("Unverified");
+    await expect(
+      publishing.locator(".diagram-relationships").last(),
+    ).toContainText("Historical");
     const cards = page.locator("#services .inventory-card");
     const openCards = page.locator("#services .inventory-card[open]");
     await expect(cards).toHaveCount(9);
@@ -309,12 +322,14 @@ for (const width of [390, 1024, 1440]) {
         card.locator(".inventory-services li").first(),
       ).toBeVisible();
     }
-    await expect(page.locator("#inventory-vm-101")).toContainText("vmbr1");
+    await expect(page.locator("#inventory-development")).toContainText(
+      "Production",
+    );
     await expect(
-      page.locator("#inventory-vm-101 .inventory-services"),
-    ).not.toContainText("Confirmed running");
-    await expect(page.locator("#inventory-vm-104")).toContainText(
-      "vtnet2 · vmbr2DMZ",
+      page.locator("#inventory-development .inventory-services"),
+    ).toContainText("Seen before shutdown");
+    await expect(page.locator("#inventory-gateway")).toContainText(
+      "Production · DMZ · Staging",
     );
     const services = page.locator('[data-diagram="Services by machine"]');
     await expect(
@@ -328,10 +343,10 @@ for (const width of [390, 1024, 1440]) {
     await expect(page.locator(".diagram-trace")).toHaveCount(0);
     await page
       .getByLabel("Find a machine and its services")
-      .selectOption("vm-101");
+      .selectOption("development");
     await expect(openCards).toHaveCount(1);
     await page
-      .locator("#inventory-vm-101")
+      .locator("#inventory-development")
       .getByRole("link", { name: "Locate in Proxmox topology" })
       .click();
     await expect(
@@ -342,7 +357,7 @@ for (const width of [390, 1024, 1440]) {
     );
     await expect(located).toBeInViewport({ ratio: 0.999 });
     await expect(located).toBeFocused();
-    const dev = page.locator("#inventory-vm-101");
+    const dev = page.locator("#inventory-development");
     await dev.locator("summary").click();
     await expect(dev).not.toHaveAttribute("open", "");
     await page
@@ -353,6 +368,6 @@ for (const width of [390, 1024, 1440]) {
     await expect(openCards).toHaveCount(1);
     await expect(
       page.getByLabel("Find a machine and its services"),
-    ).toHaveValue("vm-101");
+    ).toHaveValue("development");
   });
 }

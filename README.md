@@ -2,7 +2,7 @@
 
 [Visit my portfolio](https://www.kapon-myportfolio.com)
 
-I'm Tom Kapon, based in Crissier, Switzerland. My background is in C#/.NET development and IT support. I run a Proxmox homelab, work on Linux and automated security checks, and am developing my offensive security skills. I'm open to cybersecurity roles and technical collaborations.
+I'm Tom Kapon, based in Switzerland. My background is in C#/.NET development and IT support. I run a Proxmox homelab, work on Linux and automated security checks, and am developing my offensive security skills. I'm open to cybersecurity roles and technical collaborations.
 
 ## My homelab
 
@@ -25,7 +25,7 @@ The pipeline case study explains those checks and how I use preview deployments 
 
 ## Contact form
 
-The contact form runs in the Next.js web app. To enable delivery, verify a sender domain or address in Resend and set the server-side `RESEND_API_KEY` and `CONTACT_FROM_EMAIL` environment variables on the web project. The recipient is fixed in the handler. Without these variables the form reports temporary unavailability. Automated tests mock delivery and send no email.
+The contact form runs in the Next.js web app. To enable delivery, verify a sender domain or address in Resend and set the server-side `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` and `CONTACT_TO_EMAIL` environment variables on the web project. Use a dedicated forwarding alias for the recipient and never expose it through client configuration. Without these variables the form reports temporary unavailability. Automated tests mock delivery and send no email.
 
 ## Documentation
 

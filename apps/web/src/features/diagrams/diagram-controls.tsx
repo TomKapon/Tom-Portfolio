@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Expand, Pause, Play, RotateCcw, X } from "lucide-react";
 import { DiagramPlot } from "./diagram-plot";
 import { focusFlowViews } from "./flow-focus";
-import type { Diagram, DiagramLayout } from "./model";
+import { relationLabels, type Diagram, type DiagramLayout } from "./model";
 
 export function DiagramControls({
   diagram,
@@ -318,7 +318,8 @@ export function DiagramControls({
                 return (
                   <li key={edge.from + "-" + edge.to}>
                     {diagram.entities[other].label}
-                    {edge.label ? " · " + edge.label : ""}
+                    {edge.label ? " · " + edge.label : ""} ·{" "}
+                    {relationLabels[edge.relation ?? "verified"]}
                   </li>
                 );
               })}
@@ -370,7 +371,6 @@ export function DiagramControls({
             {Object.entries(diagram.entities).map(([key, item]) => (
               <option key={key} value={key}>
                 {item.label}
-                {item.guestId ? ` · ${item.guestId}` : ""}
               </option>
             ))}
           </select>

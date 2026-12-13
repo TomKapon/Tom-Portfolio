@@ -168,12 +168,12 @@ describe("authored diagram layouts", () => {
     },
   );
 
-  it("only shows conceptual remote ingress and historical metrics queries", () => {
+  it("marks unverified remote ingress and historical metrics queries", () => {
     expect(
       publishing.edges.find(
         ({ from, to }) => from === "cloudflare" && to === "upstream",
       )?.relation,
-    ).toBe("conceptual");
+    ).toBe("uncertain");
     expect(
       observability.edges
         .filter(({ from, to }) => from === "prom" || to === "prom")

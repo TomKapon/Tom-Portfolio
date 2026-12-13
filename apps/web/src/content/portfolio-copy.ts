@@ -7,7 +7,7 @@ export const hero = {
     "I run a Proxmox homelab and work on Linux, troubleshooting and automated security checks.",
   direction: "offensive security",
   opportunities: "Open to cybersecurity roles and technical collaborations.",
-  location: "Crissier, Switzerland",
+  location: "Switzerland",
   languages: "French, English and Portuguese",
 };
 

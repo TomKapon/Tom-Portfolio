@@ -12,7 +12,8 @@ export type Kind =
   | "commit"
   | "check"
   | "terminal";
-export type Relation = "verified" | "conceptual" | "historical";
+export type Relation =
+  "verified" | "conceptual" | "historical" | "inferred" | "uncertain";
 export interface Entity {
   label: string;
   kind: Kind;
@@ -78,9 +79,11 @@ export interface DiagramLayout {
 }
 
 export const relationLabels: Record<Relation, string> = {
-  verified: "Connection",
-  conceptual: "Connection",
-  historical: "Metrics path",
+  verified: "Verified configuration",
+  conceptual: "Illustrative",
+  inferred: "Inferred",
+  uncertain: "Unverified",
+  historical: "Historical",
 };
 
 export function connectionPath(points: readonly Point[]) {
